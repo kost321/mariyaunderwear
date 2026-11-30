@@ -469,6 +469,7 @@
     "rating5": "Świetnie",
     "name": "Imię",
     "text": "Opinia",
+    "nameHint": "Zostanie opublikowane razem z opinią",
     "textPlaceholder": "Tkanina, krój, jak się nosi",
     "fit": "Jak pasuje rozmiar?",
     "sending": "Wysyłanie…",

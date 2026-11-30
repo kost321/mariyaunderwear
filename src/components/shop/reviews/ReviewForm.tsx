@@ -123,6 +123,7 @@ export function ReviewForm({ productId }: { productId: number }) {
         value={form.name}
         onChange={(e) => set('name', e.target.value)}
         label={t('name')}
+        hint={t('nameHint')}
         required
         autoComplete="given-name"
         maxLength={60}

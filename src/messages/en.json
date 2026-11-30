@@ -469,6 +469,7 @@
     "rating5": "Excellent",
     "name": "Name",
     "text": "Review",
+    "nameHint": "Shown with your review",
     "textPlaceholder": "Fabric, fit, how it wears",
     "fit": "How did the size fit?",
     "sending": "Sending…",

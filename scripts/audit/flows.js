@@ -261,7 +261,7 @@ export async function runFlows(browser, products) {
         await add.click()
         await page.waitForTimeout(300)
         note(w, 'after «Додати в кошик»', await page.locator('main button:visible, [data-sticky-buy] button:visible').filter({ hasText: /Додано|Уже в кошику|Додати/ }).first().innerText())
-        note(w, 'cart icon', await page.locator('header a[href="/cart"]').getAttribute('aria-label'))
+        note(w, 'cart icon', await page.locator('header a[href$="/cart"]').getAttribute('aria-label'))
         note(w, 'quantity «+» disabled at stock', await page.getByRole('button', { name: 'Збільшити кількість' }).first().isDisabled())
 
         // Cart

@@ -163,7 +163,7 @@ export default async function HomePage({ params }: Props) {
         <section id="care" className="scroll-mt-8">
           <div className="text-center">
             <h2 className="heading-section">{t('careTitle')}</h2>
-            <p className="mx-auto mt-4 max-w-[685px] text-base leading-6 text-brown">
+            <p className="mx-auto mt-4 max-w-[560px] text-base leading-6 text-brown">
               {t('careText')}
             </p>
           </div>

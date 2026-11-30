@@ -61,6 +61,16 @@ const config: Config = {
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
       },
+      keyframes: {
+        // Size picker of the "+" on a product card: grows out of the button below it
+        'quick-add': {
+          from: { opacity: '0', transform: 'translateY(4px) scale(0.95)' },
+          to: { opacity: '1', transform: 'none' },
+        },
+      },
+      animation: {
+        'quick-add': 'quick-add 180ms cubic-bezier(0.23, 1, 0.32, 1)',
+      },
     },
   },
   plugins: [],

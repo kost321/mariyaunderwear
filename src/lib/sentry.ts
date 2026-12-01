@@ -46,6 +46,13 @@ export const sentryOptions = {
   enabled: process.env.NODE_ENV === 'production' && Boolean(dsn),
   sendDefaultPii: false,
   beforeSend: scrubEvent,
+  // Noise that is not the site's code:
+  // - a browser extension (or antivirus web shield) on the owner's computers wraps fetch and throws
+  //   "reading 'M_ID'" from its own executors/NNN.js on every request (hundreds of events a week);
+  denyUrls: [/executors\/\d+\.js/],
+  // - bots probing for the React Server Functions hole POST junk to random URLs; Next rejects the body
+  //   before any of our code runs.
+  ignoreErrors: ['Failed to parse body as FormData'],
 }
 
 /**

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { getPayload } from '@/lib/payload'
 import { sendSms, smsText } from '@/lib/turbosms'
+import { sendTelegram, telegramText } from '@/lib/telegram'
 import type { CartItem, CheckoutForm } from '@/types/shop'
 import { isSizeAvailable } from '@/lib/stock'
 import { esc, notifyRecipients, str } from '@/lib/mail'
@@ -357,6 +358,22 @@ async function placeOrder(body: OrderBody): Promise<NextResponse> {
     }),
     // SMS to the customer right away; sendSms never throws (a failure is only logged).
     sendSms(form.phone, smsText.orderAccepted(order.id)),
+    // The store's Telegram: the manager sees the order on the phone at once and can call back. Never throws.
+    sendTelegram(
+      telegramText.newOrder({
+        id: order.id,
+        customerName: String(form.customerName),
+        phone: String(form.phone),
+        city: form.city,
+        branch: form.novaPoshtaBranch,
+        payment: form.paymentMethod ? paymentUk(`${form.paymentMethod}.label`) : ukLabels('paymentLater'),
+        comment: form.comment,
+        items,
+        totalPrice,
+        locale: locale !== 'uk' ? locale : undefined,
+      }),
+      siteUrl ? { text: 'Відкрити в адмінці', url: `${siteUrl}/admin/collections/orders/${order.id}` } : undefined,
+    ),
   ])
 
   return NextResponse.json({ success: true, orderId: order.id, token })

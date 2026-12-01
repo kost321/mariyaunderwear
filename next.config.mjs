@@ -51,6 +51,12 @@ export default withSentryConfig(withPayload(withNextIntl(nextConfig)), {
   authToken: process.env.SENTRY_AUTH_TOKEN,
   silent: true,
   telemetry: false,
+  // Only error reports are used (no tracesSampleRate, no Replay): drop the tracing code and the SDK's
+  // debug logging from the bundle every page loads.
+  bundleSizeOptimizations: {
+    excludeTracing: true,
+    excludeDebugStatements: true,
+  },
   // Source maps are produced only when they can be uploaded, and are never served to visitors.
   sourcemaps: {
     disable: !process.env.SENTRY_AUTH_TOKEN,

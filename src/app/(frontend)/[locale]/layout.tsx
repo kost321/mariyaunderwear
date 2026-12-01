@@ -13,9 +13,11 @@ import '../globals.css'
 
 // Two typefaces: Inter for text (the design's Almarai has no Cyrillic) and Podkova for headings,
 // product names and prices (`font-serif`). The script font stays only in the logo image.
-// latin-ext: Polish letters (ą, ę, ł, ś…).
-const sans = Inter({ subsets: ['latin', 'latin-ext', 'cyrillic'], variable: '--font-sans' })
-const serif = Podkova({ subsets: ['latin', 'latin-ext', 'cyrillic'], variable: '--font-serif' })
+// `subsets` only picks the files preloaded on every page: the CSS still declares every subset, so Polish
+// letters (ą, ę, ł, ś… = latin-ext) load on demand on /pl. Preloading latin-ext cost ~110 KB on each
+// page in every language, competing with the first photo.
+const sans = Inter({ subsets: ['latin', 'cyrillic'], variable: '--font-sans' })
+const serif = Podkova({ subsets: ['latin', 'cyrillic'], variable: '--font-serif' })
 
 const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'
 

@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { cache } from 'react'
 import type { Where } from 'payload'
 import { getPayload } from './payload'
 import type { Product, Category, Material, Review } from '@/payload-types'
@@ -13,6 +14,9 @@ import type { Locale } from '@/i18n/routing'
  *
  * Language: localized fields (title, color, descriptions, alt, material names) are returned
  * in `locale`; if a translation is empty, Ukrainian is used (fallbackLocale).
+ *
+ * Functions called from several places of one page (layout, generateMetadata, the page) are wrapped in
+ * React `cache`: within one request they hit the DB once. Nothing is cached between requests.
  */
 
 const FALLBACK_LOCALE = 'uk' satisfies Locale
@@ -86,17 +90,17 @@ export async function getProducts(options: {
  * Whether any active product is ticked «Бестселер». Until the owner ticks one,
  * the header hides the «Бестселери» link, so it never leads to an empty page.
  */
-export async function hasBestsellers(): Promise<boolean> {
+export const hasBestsellers = cache(async (): Promise<boolean> => {
   const payload = await getPayload()
   const { totalDocs } = await payload.count({
     collection: 'products',
     where: { active: { equals: true }, bestseller: { equals: true } },
   })
   return totalDocs > 0
-}
+})
 
 /** Get one product by slug (for the product page). */
-export async function getProductBySlug(slug: string, locale: Locale): Promise<Product | null> {
+export const getProductBySlug = cache(async (slug: string, locale: Locale): Promise<Product | null> => {
   const payload = await getPayload()
 
   const result = await payload.find({
@@ -112,7 +116,7 @@ export async function getProductBySlug(slug: string, locale: Locale): Promise<Pr
   })
 
   return result.docs[0] ?? null
-}
+})
 
 /**
  * All cards of one model (color variants).
@@ -165,7 +169,7 @@ export async function getCategories(locale: Locale): Promise<Category[]> {
  * an empty category leads to a "0 товарів" page. A category appears by itself once
  * an active product is added to it.
  */
-export async function getNonEmptyCategories(locale: Locale): Promise<Category[]> {
+export const getNonEmptyCategories = cache(async (locale: Locale): Promise<Category[]> => {
   const payload = await getPayload()
   const [categories, products] = await Promise.all([
     getCategories(locale),
@@ -182,7 +186,7 @@ export async function getNonEmptyCategories(locale: Locale): Promise<Category[]>
     products.docs.map((p) => String(typeof p.category === 'object' && p.category ? p.category.id : p.category)),
   )
   return categories.filter((c) => used.has(String(c.id)))
-}
+})
 
 /** Materials marked "show on home" (fabric block on the home page). */
 export async function getHomeMaterials(locale: Locale): Promise<Material[]> {

@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import Image from 'next/image'
+import Image, { getImageProps, type ImageProps } from 'next/image'
 import { useTranslations } from 'next-intl'
 import { ChevronDown } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
@@ -20,6 +20,27 @@ import { productMaterials } from '@/lib/catalog'
 import type { CartItem } from '@/types/shop'
 
 const photoFrame = 'relative overflow-hidden rounded-card bg-placeholder/40'
+
+// 1×1 transparent GIF: inline, so choosing it costs no download
+const BLANK_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+
+/**
+ * The first photo of a gallery that CSS hides on the other screen size (MobileGallery is lg:hidden, the
+ * desktop gallery hidden below lg). Both are in the HTML, and with next/image `priority` both photos were
+ * preloaded at full size: phones downloaded the desktop photo too. In <picture>, where `hiddenAt` matches,
+ * the browser takes the inline blank image instead, so each screen fetches only the photo it shows — still
+ * early and with high priority (no lazy loading, the photo is the page's LCP).
+ */
+function FirstPhoto({ hiddenAt, ...image }: ImageProps & { hiddenAt: string }) {
+  const { props } = getImageProps({ ...image, loading: 'eager', fetchPriority: 'high' })
+  return (
+    <picture>
+      <source media={hiddenAt} srcSet={BLANK_IMAGE} />
+      {/* eslint-disable-next-line @next/next/no-img-element -- the <img> next/image would render, inside <picture> */}
+      <img {...props} alt={props.alt} />
+    </picture>
+  )
+}
 
 /**
  * Interactive part of the product card (Figma design "Product"):
@@ -81,11 +102,12 @@ function MobileGallery({
             className="relative aspect-[3/4] w-full shrink-0 snap-center bg-placeholder/40"
             aria-label={t('photoOfZoom', { n: i + 1, total: photos.length })}
           >
-            {/*
-              The carousel is in the HTML on desktop too, only hidden (lg:hidden). "1px" from lg up: the preloaded
-              first photo then takes the smallest file there instead of a full-width one, and Next stops warning
-            */}
-            <Image src={photo.url} alt={photo.alt} fill priority={i === 0} quality={85} sizes="(min-width: 1024px) 1px, 100vw" className="object-cover" />
+            {/* The carousel is in the HTML on desktop too, only hidden (lg:hidden): the first photo is fetched only below lg */}
+            {i === 0 ? (
+              <FirstPhoto hiddenAt="(min-width: 1024px)" src={photo.url} alt={photo.alt} fill quality={85} sizes="100vw" className="object-cover" />
+            ) : (
+              <Image src={photo.url} alt={photo.alt} fill quality={85} sizes="100vw" className="object-cover" />
+            )}
           </button>
         ))}
       </div>
@@ -358,7 +380,8 @@ export function ProductDetails({
               className="absolute inset-0 cursor-zoom-in"
               aria-label={t('zoom')}
             >
-              <Image src={mainUrl} alt={mainAlt} fill priority quality={90} sizes="(max-width: 1024px) 100vw, 720px" className="object-cover" />
+              {/* Hidden below lg (the carousel shows the photos there), so phones do not fetch it */}
+              <FirstPhoto hiddenAt="(max-width: 1023px)" src={mainUrl} alt={mainAlt} fill quality={90} sizes="720px" className="object-cover" />
             </button>
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-brown">{t('noPhoto')}</div>

@@ -73,6 +73,7 @@ export interface Config {
     materials: Material;
     orders: Order;
     reviews: Review;
+    'stock-requests': StockRequest;
     media: Media;
     users: User;
     'payload-kv': PayloadKv;
@@ -88,6 +89,7 @@ export interface Config {
     materials: MaterialsSelect<false> | MaterialsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
+    'stock-requests': StockRequestsSelect<false> | StockRequestsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -401,6 +403,39 @@ export interface Review {
   createdAt: string;
 }
 /**
+ * Покупці, які чекають на товар. Коли розмір зʼявиться в наявності (імпорт із Торгсофт або правка залишку вручну), кожен отримає одне SMS, а статус зміниться на «SMS надіслано».
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stock-requests".
+ */
+export interface StockRequest {
+  id: number;
+  /**
+   * «SMS не надіслано» — товар зʼявився, але SMS не пішло (див. примітку): зателефонуйте покупцю. «Термін минув» — товар зʼявився пізніше ніж через 90 днів після запиту, SMS не надсилали.
+   */
+  status: 'waiting' | 'notified' | 'failed' | 'expired';
+  /**
+   * Конкретний колір товару.
+   */
+  product?: (number | null) | Product;
+  /**
+   * Порожньо — будь-який розмір: SMS, щойно зʼявиться хоч один.
+   */
+  size?: string | null;
+  /**
+   * У форматі +380XXXXXXXXX.
+   */
+  phone: string;
+  /**
+   * Мовою сайту буде SMS і сторінка за посиланням.
+   */
+  locale: 'uk' | 'pl' | 'en';
+  notifiedAt?: string | null;
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
@@ -474,6 +509,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'reviews';
         value: number | Review;
+      } | null)
+    | ({
+        relationTo: 'stock-requests';
+        value: number | StockRequest;
       } | null)
     | ({
         relationTo: 'media';
@@ -651,6 +690,21 @@ export interface ReviewsSelect<T extends boolean = true> {
   screenshot?: T;
   link?: T;
   reply?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stock-requests_select".
+ */
+export interface StockRequestsSelect<T extends boolean = true> {
+  status?: T;
+  product?: T;
+  size?: T;
+  phone?: T;
+  locale?: T;
+  notifiedAt?: T;
+  note?: T;
   updatedAt?: T;
   createdAt?: T;
 }

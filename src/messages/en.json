@@ -348,6 +348,28 @@
     "submit": "Order",
     "callUs": "If it does not work, call us:"
   },
+  "StockNotify": {
+    "notifyMe": "Notify me when available",
+    "missingSize": "Your size is sold out? <link>We’ll let you know when it’s back</link>",
+    "title": "Notify me when available",
+    "subtitle": "We’ll send one text message when it’s back. No ads.",
+    "size": "Size",
+    "anySize": "Any",
+    "chooseSize": "Choose a size",
+    "phone": "Phone",
+    "submit": "Notify me",
+    "sending": "Saving…",
+    "retry": "Try again",
+    "close": "Close",
+    "done": "Done!",
+    "doneSize": "We’ll text {phone} as soon as size {size} is back in stock.",
+    "doneAny": "We’ll text {phone} as soon as it’s back in stock.",
+    "continue": "Continue shopping",
+    "inStockNow": "This size is already in stock — reload the page to order it.",
+    "error": "Could not save. Try again or give us a call.",
+    "network": "No connection to the site. Check your internet and try again.",
+    "privacy": "We’ll use the number only for this text. <link>Privacy policy</link>"
+  },
   "Cart": {
     "empty": "Your cart is empty",
     "emptyText": "Browse the catalog and add what you like: the items will stay here until you check out.",

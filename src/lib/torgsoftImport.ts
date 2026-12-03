@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 import * as XLSX from 'xlsx'
+import { compareSizes } from '@/lib/stock'
 
 /**
  * Import of prices/stock from a Torgsoft export (Excel/CSV) into Payload products.
@@ -7,9 +8,12 @@ import * as XLSX from 'xlsx'
  * File: one row = one combination of Article + Color + Size, with its own
  * Quantity. Retail price / Wholesale price are the same for all rows of one
  * Article. The key for matching a product on the site is Article (sku) + Color
- * (colorName): each such Product document gets a new `sizes` array
- * built entirely from the current file (sizes with Quantity=0, or absent
- * from the file for that pair altogether, do not appear in the new array).
+ * (colorName): each such Product document gets its `sizes` stock from the file.
+ * Sizes the product already has but the file does not list (Torgsoft exports only
+ * what is on hand) stay with stock 0: crossed out on the site, so a shopper can ask
+ * to be told when the size is back (StockRequests). New sizes from the file are added;
+ * the list is kept in size order (lib/stock compareSizes). A size that is gone for
+ * good is deleted by hand in the admin.
  *
  * The optional "Матеріал" column sets products.materials: values are split into
  * parts ("мережево - мікромасло" → two), matched to the Materials collection
@@ -252,9 +256,13 @@ export async function runTorgsoftImport(
       continue
     }
 
-    const newSizes = groupRows
-      .filter((r) => r.stock > 0)
-      .map((r) => ({ value: r.size, stock: r.stock }))
+    // Stock per size from the file (a size listed twice: the rows add up)
+    const fileStock = new Map<string, number>()
+    for (const r of groupRows) fileStock.set(r.size, (fileStock.get(r.size) ?? 0) + Math.max(0, r.stock))
+    const sizeValues = new Set([...(product.sizes ?? []).map((s) => s.value), ...fileStock.keys()])
+    const newSizes = [...sizeValues]
+      .sort(compareSizes)
+      .map((value) => ({ value, stock: fileStock.get(value) ?? 0 }))
 
     // Materials of all rows of the group (one sku+color can list several)
     const materials = [

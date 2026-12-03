@@ -348,6 +348,28 @@
     "submit": "Zamów",
     "callUs": "Jeśli się nie udaje, zadzwoń do nas:"
   },
+  "StockNotify": {
+    "notifyMe": "Powiadom o dostępności",
+    "missingSize": "Nie ma Twojego rozmiaru? <link>Damy znać, gdy wróci</link>",
+    "title": "Powiadom o dostępności",
+    "subtitle": "Wyślemy jeden SMS, gdy produkt wróci. Bez reklam.",
+    "size": "Rozmiar",
+    "anySize": "Dowolny",
+    "chooseSize": "Wybierz rozmiar",
+    "phone": "Telefon",
+    "submit": "Powiadom mnie",
+    "sending": "Zapisujemy…",
+    "retry": "Spróbuj ponownie",
+    "close": "Zamknij",
+    "done": "Gotowe!",
+    "doneSize": "Wyślemy SMS na {phone}, gdy rozmiar {size} będzie dostępny.",
+    "doneAny": "Wyślemy SMS na {phone}, gdy produkt będzie dostępny.",
+    "continue": "Kontynuuj zakupy",
+    "inStockNow": "Ten rozmiar jest już dostępny — odśwież stronę, aby zamówić.",
+    "error": "Nie udało się zapisać. Spróbuj ponownie lub zadzwoń do nas.",
+    "network": "Brak połączenia ze stroną. Sprawdź internet i spróbuj ponownie.",
+    "privacy": "Numer wykorzystamy tylko do tego SMS-a. <link>Polityka prywatności</link>"
+  },
   "Cart": {
     "empty": "Koszyk jest pusty",
     "emptyText": "Przejrzyj katalog i dodaj to, co Ci się podoba: produkty zostaną tu zapisane do złożenia zamówienia.",

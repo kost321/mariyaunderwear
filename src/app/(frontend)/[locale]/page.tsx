@@ -65,11 +65,12 @@ function heroItems(products: Product[], withImages: Product[]): HeroItem[] {
 // "Product care" block: fabric cards in a staircase, as in the design. Even cards have the label above
 // the photo and are shifted down (32px / 63px from the row top), odd ones have it below.
 // Cards come from Materials with "show on home"; the four slot shapes repeat for more cards.
+// A slot's photo is used when the material has no image of its own in the admin.
 const CARE_SLOTS = [
-  { aspect: 'aspect-[317/389]', labelAbove: false, offset: '' },
-  { aspect: 'aspect-[317/419]', labelAbove: true, offset: 'mt-8' },
-  { aspect: 'aspect-[317/419]', labelAbove: false, offset: '' },
-  { aspect: 'aspect-[317/389]', labelAbove: true, offset: 'mt-[63px]' },
+  { aspect: 'aspect-[317/389]', labelAbove: false, offset: '', photo: '/home/care-1.jpg' },
+  { aspect: 'aspect-[317/419]', labelAbove: true, offset: 'mt-8', photo: '/home/care-2.jpg' },
+  { aspect: 'aspect-[317/419]', labelAbove: false, offset: '', photo: '/home/care-3.jpg' },
+  { aspect: 'aspect-[317/389]', labelAbove: true, offset: 'mt-[63px]', photo: '/home/care-4.jpg' },
 ]
 // Until materials are marked for the home page in the admin (Home.fabrics.*)
 const FALLBACK_FABRICS = ['silk', 'cotton', 'micromodal', 'viscose'] as const
@@ -169,7 +170,7 @@ export default async function HomePage({ params }: Props) {
           </div>
 
           {/* Fabric cards: on desktop four whole cards within the content; on mobile the row runs to the screen edge */}
-          <div className="-mr-[var(--gutter)] mt-16 flex items-start gap-4 overflow-x-auto pr-[var(--gutter)] [scrollbar-width:none] lg:mr-0 lg:mt-[124px] lg:gap-9 lg:pr-0 [&::-webkit-scrollbar]:hidden">
+          <div className="-mr-[var(--gutter)] mt-10 flex items-start gap-4 overflow-x-auto pr-[var(--gutter)] [scrollbar-width:none] lg:mr-0 lg:mt-12 lg:gap-9 lg:pr-0 [&::-webkit-scrollbar]:hidden">
             {fabrics.map((fabric, i) => {
               const slot = CARE_SLOTS[i % CARE_SLOTS.length]
               const label = (
@@ -181,9 +182,13 @@ export default async function HomePage({ params }: Props) {
                   <div
                     className={`relative ${slot.aspect} overflow-hidden rounded-card bg-placeholder`}
                   >
-                    {fabric.imageUrl && (
-                      <Image src={fabric.imageUrl} alt={fabric.title} fill sizes="(max-width: 640px) 70vw, 317px" className="object-cover" />
-                    )}
+                    <Image
+                      src={fabric.imageUrl || slot.photo}
+                      alt={fabric.title}
+                      fill
+                      sizes="(max-width: 640px) 70vw, 317px"
+                      className="object-cover"
+                    />
                     {/* Care text over the photo on hover (devices with a mouse only) */}
                     {fabric.careText && (
                       <div className="absolute inset-0 hidden items-center justify-center bg-ink/70 p-8 text-center opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:hover)]:flex">

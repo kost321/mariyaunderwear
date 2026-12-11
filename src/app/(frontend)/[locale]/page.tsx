@@ -95,13 +95,11 @@ export default async function HomePage({ params }: Props) {
   const fabrics = homeMaterials.length
     ? homeMaterials.map((m) => ({
         title: m.title ?? '',
-        href: m.slug ? `/catalog?material=${m.slug}` : null,
         imageUrl: getMediaUrl(m.image),
         careText: m.careText?.trim() || null,
       }))
     : FALLBACK_FABRICS.map((key) => ({
         title: t(`fabrics.${key}`),
-        href: null as string | null,
         imageUrl: undefined as string | undefined,
         careText: null as string | null,
       }))
@@ -191,8 +189,8 @@ export default async function HomePage({ params }: Props) {
                     />
                     {/* Care text over the photo on hover (devices with a mouse only) */}
                     {fabric.careText && (
-                      <div className="absolute inset-0 hidden items-center justify-center bg-ink/70 p-8 text-center opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:hover)]:flex">
-                        <p className="whitespace-pre-line text-sm leading-6 text-white">{fabric.careText}</p>
+                      <div className="absolute inset-0 hidden items-center justify-center bg-ink/70 p-8 text-center opacity-0 transition-opacity duration-300 group-hover:opacity-100 [@media(hover:hover)]:flex">
+                        <p className="whitespace-pre-line text-[13px] leading-5 text-white">{fabric.careText}</p>
                       </div>
                     )}
                   </div>
@@ -205,13 +203,11 @@ export default async function HomePage({ params }: Props) {
                   )}
                 </>
               )
-              const className = `group flex w-[70vw] shrink-0 flex-col gap-3 sm:w-[317px] lg:w-[calc((100%-3*36px)/4)] ${slot.offset}`
-              return fabric.href ? (
-                <Link key={i} href={fabric.href} className={className}>
-                  {content}
-                </Link>
-              ) : (
-                <div key={i} className={className}>
+              return (
+                <div
+                  key={i}
+                  className={`group flex w-[70vw] shrink-0 flex-col gap-3 sm:w-[317px] lg:w-[calc((100%-3*36px)/4)] ${slot.offset}`}
+                >
                   {content}
                 </div>
               )

@@ -1,5 +1,5 @@
 import type { Material, Product } from '@/payload-types'
-import { compareSizes, isProductInStock, isSizeAvailable, sizeTokens } from '@/lib/stock'
+import { compareSizes, isBraSize, isProductInStock, isSizeAvailable, sizeTokens } from '@/lib/stock'
 import { compareColors } from '@/lib/colors'
 
 /**
@@ -115,6 +115,8 @@ export function availableFirst(products: Product[]): Product[] {
 
 export type CatalogFacets = {
   sizes: string[]
+  /** Band + cup sizes (75B); a filter block of their own, but the same ?size= param. */
+  braSizes: string[]
   colors: { name: string; hex: string | null }[]
   materials: { slug: string; title: string }[]
   /** How many products can be ordered now. */
@@ -135,11 +137,13 @@ export function getFacets(products: Product[]): CatalogFacets {
     for (const m of productMaterials(p)) if (m.slug) materials.set(m.slug, m)
   }
 
+  const sortedSizes = [...sizes].sort(compareSizes)
   const prices = products.map((p) => p.price)
   const inStockCount = products.filter((p) => inStock(p)).length
 
   return {
-    sizes: [...sizes].sort(compareSizes),
+    sizes: sortedSizes.filter((s) => !isBraSize(s)),
+    braSizes: sortedSizes.filter(isBraSize),
     colors: [...colors].map(([name, hex]) => ({ name, hex })).sort((a, b) => compareColors(a.name, b.name)),
     materials: [...materials.values()]
       .sort(

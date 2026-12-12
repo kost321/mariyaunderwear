@@ -24,6 +24,9 @@ export function sizeTokens(value: string): string[] {
     .filter(Boolean)
 }
 
+/** Bra size, band + cup: 70A, 75B, 80DD (the cup may be typed in Cyrillic). Not 2XL or 46. */
+export const isBraSize = (token: string): boolean => /^\d{2,3}\s?[A-ZА-Я]{1,2}$/.test(token)
+
 const sizeRank = (value: string) => {
   const i = SIZE_ORDER.indexOf(sizeTokens(value)[0] ?? '')
   return i === -1 ? SIZE_ORDER.length : i

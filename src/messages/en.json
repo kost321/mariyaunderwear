@@ -300,6 +300,7 @@
   "Filters": {
     "title": "Filters",
     "size": "Size",
+    "braSize": "Bra size",
     "color": "Color",
     "inStockOnly": "In stock only",
     "material": "Fabric",

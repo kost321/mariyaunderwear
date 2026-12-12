@@ -133,6 +133,7 @@ Standard Payload files that mount the admin UI and API into Next.js. Rarely edit
 | `slug.ts` | Slug generation with Cyrillic transliteration |
 | `torgsoftImport.ts` | Parses and applies a Torgsoft export |
 | `torgsoftImportEndpoint.ts` | `POST /api/torgsoft-import` (admins only) |
+| `mcpEndpoints.ts` | `GET /api/mcp/products`, `GET /api/mcp/orders`: read-only data without customer details for the owner's MCP server (the separate `olga_mcp` project). Bearer `MCP_READ_TOKEN`; unset → 404 |
 | `reviews.ts` | Review helpers shared by server and client: `FIT_LABELS` (Ukrainian, for the admin and email), `FITS`, `summarizeReviews` (average, fit majority), `toReviewView` (plain data for client cards; date in the page language) |
 | `seo.ts` | `alternates()`: canonical + hreflang for a page that exists in every language |
 | `utils.ts` | `formatPrice(value, currency)` (hryvnias; currency label from `t('Common.currency')`), `cn` (class merging) |

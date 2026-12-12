@@ -19,6 +19,7 @@ import { Orders } from './collections/Orders'
 import { Reviews } from './collections/Reviews'
 import { Settings } from './globals/Settings'
 import { torgsoftImportHandler } from './lib/torgsoftImportEndpoint'
+import { mcpEndpoints } from './lib/mcpEndpoints'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -80,6 +81,7 @@ export default buildConfig({
       method: 'post',
       handler: torgsoftImportHandler,
     },
+    ...mcpEndpoints,
   ],
 
   // Default richText editor (for product descriptions).

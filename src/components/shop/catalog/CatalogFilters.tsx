@@ -63,7 +63,7 @@ const blockClass = 'border-b border-brown/15 py-5'
 const blockTitle = 'text-sm text-brown'
 
 /**
- * Left filter panel: size, bra size, colour, "in stock only", material, price. On mobile it expands with a button;
+ * Left filter panel: size, colour, "in stock only", material, price. On mobile it expands with a button;
  * on desktop it stays in view while the grid scrolls (sticky).
  */
 export function FilterPanel({ params, facets }: { params: CatalogParams; facets: CatalogFacets }) {
@@ -78,11 +78,6 @@ export function FilterPanel({ params, facets }: { params: CatalogParams; facets:
   // One price for every product: a "from 790 to 790" range filters nothing. Kept while a range is applied, so it can be cleared.
   const showPrice = facets.priceMin < facets.priceMax || Boolean(params.min || params.max)
   const selectedColors = facets.colors.filter((c) => params.colors.includes(c.name))
-  // Bra sizes (75B) apart from S–XL: mixed in one list they read as a mistake. A block without sizes is not shown.
-  const sizeBlocks = [
-    { id: 'filter-size', title: t('size'), sizes: facets.sizes },
-    { id: 'filter-bra-size', title: t('braSize'), sizes: facets.braSizes },
-  ].filter((block) => block.sizes.length > 0)
 
   return (
     <aside className={cn('transition-opacity lg:sticky lg:top-8', pending && 'opacity-60')}>
@@ -108,13 +103,11 @@ export function FilterPanel({ params, facets }: { params: CatalogParams; facets:
       </p>
 
       <div id="catalog-filters" className={cn('mt-1 lg:block', mobileOpen ? 'block' : 'hidden')}>
-        {sizeBlocks.map(({ id, title, sizes }) => (
-          <div key={id} role="group" aria-labelledby={id} className={blockClass}>
-            <p id={id} className={blockTitle}>
-              {title}
-            </p>
+        {facets.sizes.length > 0 && (
+          <div className={blockClass}>
+            <p className={blockTitle}>{t('size')}</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {sizes.map((size) => {
+              {facets.sizes.map((size) => {
                 const on = params.sizes.includes(size)
                 return (
                   <button
@@ -133,7 +126,7 @@ export function FilterPanel({ params, facets }: { params: CatalogParams; facets:
               })}
             </div>
           </div>
-        ))}
+        )}
 
         {/* Colours: round swatches like the sizes, the selected ones ringed and named next to the title */}
         {facets.colors.length > 0 && (

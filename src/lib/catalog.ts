@@ -44,7 +44,8 @@ export function parseCatalogParams(raw: RawParams): CatalogParams {
   return {
     category: bestseller ? undefined : first(raw.category) || undefined,
     q: first(raw.q)?.trim() || undefined,
-    sizes: list(raw.size),
+    // Bra sizes have no filter button, so one left in an old link could not be unselected
+    sizes: list(raw.size).filter((s) => !isBraSize(s)),
     colors: list(raw.color),
     materials: list(raw.material),
     inStockOnly: first(raw.stock) === 'in',
@@ -114,9 +115,8 @@ export function availableFirst(products: Product[]): Product[] {
 }
 
 export type CatalogFacets = {
+  /** Without bra sizes (75B): the catalog does not filter by them. */
   sizes: string[]
-  /** Band + cup sizes (75B); a filter block of their own, but the same ?size= param. */
-  braSizes: string[]
   colors: { name: string; hex: string | null }[]
   materials: { slug: string; title: string }[]
   /** How many products can be ordered now. */
@@ -137,13 +137,11 @@ export function getFacets(products: Product[]): CatalogFacets {
     for (const m of productMaterials(p)) if (m.slug) materials.set(m.slug, m)
   }
 
-  const sortedSizes = [...sizes].sort(compareSizes)
   const prices = products.map((p) => p.price)
   const inStockCount = products.filter((p) => inStock(p)).length
 
   return {
-    sizes: sortedSizes.filter((s) => !isBraSize(s)),
-    braSizes: sortedSizes.filter(isBraSize),
+    sizes: [...sizes].filter((s) => !isBraSize(s)).sort(compareSizes),
     colors: [...colors].map(([name, hex]) => ({ name, hex })).sort((a, b) => compareColors(a.name, b.name)),
     materials: [...materials.values()]
       .sort(

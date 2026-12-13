@@ -11,8 +11,7 @@ Payload runs inside the Next.js app, so the storefront, admin panel and API are 
 |------|---------|
 | `next.config.mjs` | Next.js config: allowed image domains (Cloudinary), `/uk` → `/ua` redirects, `withNextIntl` + `withPayload` wrappers |
 | `package.json` | Dependencies and scripts: `dev`, `build`, `start` (runs DB migrations before starting) |
-| `railway.toml` | Railway deploy config; start command `sh scripts/start.sh` |
-| `scripts/start.sh` | Start script: `payload migrate` first, then `next start` |
+| `scripts/start.sh` | Start script: `payload migrate` first, then `next start`. Railway deploy settings (this start command, builder Nixpacks, healthcheck `/ua` with 300 s timeout, restart on failure) live in the Railway dashboard for each environment, not in a file |
 | `tsconfig.json` | TypeScript config, alias `@/` → `src/` |
 | `.env` / `.env.example` | Environment variables (`.env` is not committed) |
 | `docker-compose.yml` | Local PostgreSQL for development |

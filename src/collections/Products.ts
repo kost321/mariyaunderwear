@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { formatSlug } from '@/lib/slug'
 import { requiredInDefaultLocale } from '@/lib/localization'
+import { notifyRestock, restockedSizes } from '@/lib/stockNotify'
 
 /**
  * Products: store products.
@@ -36,6 +37,19 @@ export const Products: CollectionConfig = {
     create: ({ req }) => Boolean(req.user),
     update: ({ req }) => Boolean(req.user),
     delete: ({ req }) => Boolean(req.user),
+  },
+  hooks: {
+    afterChange: [
+      // A size back in stock (Torgsoft import or a hand edit): SMS to the shoppers waiting for it
+      // (StockRequests). Not awaited: the import saves dozens of products and must not wait on TurboSMS;
+      // notifyRestock never throws and uses its own queries outside this save's transaction.
+      ({ doc, previousDoc, operation, req }) => {
+        if (operation !== 'update') return doc
+        const sizes = restockedSizes(previousDoc, doc)
+        if (sizes.length) void notifyRestock(req.payload, doc, sizes)
+        return doc
+      },
+    ],
   },
   fields: [
     {

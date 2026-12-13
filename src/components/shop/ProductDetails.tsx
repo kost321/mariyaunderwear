@@ -13,6 +13,7 @@ import { QuantityStepper } from '@/components/shop/QuantityStepper'
 import { SizeChart } from '@/components/shop/SizeChart'
 import { PhotoLightbox } from '@/components/shop/PhotoLightbox'
 import { QuickOrderModal } from '@/components/shop/QuickOrderModal'
+import { StockNotifyModal } from '@/components/shop/StockNotifyModal'
 import { Stars } from '@/components/shop/reviews/Stars'
 import { useCart } from '@/hooks/useCart'
 import { isProductInStock, isSizeAvailable } from '@/lib/stock'
@@ -238,6 +239,7 @@ export function ProductDetails({
   rating?: { average: number; count: number }
 }) {
   const t = useTranslations('Product')
+  const tNotify = useTranslations('StockNotify')
   const currency = useTranslations('Common')('currency')
   const { items: cartItems, addItem } = useCart()
   const title = product.title ?? ''
@@ -265,6 +267,9 @@ export function ProductDetails({
   const [quantity, setQuantity] = useState(1)
   const [added, setAdded] = useState(false)
   const [quickOpen, setQuickOpen] = useState(false)
+  // "Повідомити про наявність": for a crossed-out size, or for any size while the whole card is sold out
+  const [notifyOpen, setNotifyOpen] = useState(false)
+  const soldOutSizes = sizes.filter(soldOut).map((s) => s.value)
   const [lightboxOpen, setLightboxOpen] = useState(false)
 
   const selectedStock = sizes.find((s) => s.value === size)?.stock
@@ -539,6 +544,23 @@ export function ProductDetails({
                 </button>
               ))}
             </div>
+            {/* Some sizes crossed out, others orderable: a quiet way to wait for the missing one */}
+            {!allSoldOut && soldOutSizes.length > 0 && (
+              <p className="mt-3 text-[13px] leading-5 text-brown">
+                {tNotify.rich('missingSize', {
+                  link: (chunks) => (
+                    <button
+                      type="button"
+                      onClick={() => setNotifyOpen(true)}
+                      // 44px tap target around a line of text
+                      className="relative text-ink underline underline-offset-2 before:absolute before:-inset-y-3 before:inset-x-0 before:content-[''] hover:no-underline"
+                    >
+                      {chunks}
+                    </button>
+                  ),
+                })}
+              </p>
+            )}
           </div>
         )}
 
@@ -567,6 +589,13 @@ export function ProductDetails({
           <>
             {/* Sold out: the disabled button stays in the panel on every screen (no sticky bar), with a way out */}
             {addButton('mt-6')}
+            <button
+              type="button"
+              onClick={() => setNotifyOpen(true)}
+              className="mt-2 h-11 w-full rounded-card border border-brown/40 text-sm text-brown transition-colors hover:border-ink hover:text-ink lg:h-10"
+            >
+              {tNotify('notifyMe')}
+            </button>
             {inStockColors.length > 0 && (
               <p className="mt-3 text-sm leading-6 text-brown">
                 {t('colorEnded')}{' '}
@@ -623,6 +652,13 @@ export function ProductDetails({
         />
       )}
       <QuickOrderModal open={quickOpen} onClose={() => setQuickOpen(false)} item={selectedItem} />
+      <StockNotifyModal
+        open={notifyOpen}
+        onClose={() => setNotifyOpen(false)}
+        product={{ id: product.id, title, color: selectedItem.color, image: selectedItem.image }}
+        sizes={soldOutSizes}
+        allowAny={allSoldOut}
+      />
     </div>
   )
 }

@@ -13,6 +13,7 @@ import * as migration_20261101_150000_materials_care_text from './20261101_15000
 import * as migration_20261112_120000_products_bestseller from './20261112_120000_products_bestseller';
 import * as migration_20261121_120000_reviews from './20261121_120000_reviews';
 import * as migration_20261128_120000_localization from './20261128_120000_localization';
+import * as migration_20261201_120000_stock_requests from './20261201_120000_stock_requests';
 
 export const migrations = [
   {
@@ -89,5 +90,10 @@ export const migrations = [
     up: migration_20261128_120000_localization.up,
     down: migration_20261128_120000_localization.down,
     name: '20261128_120000_localization',
+  },
+  {
+    up: migration_20261201_120000_stock_requests.up,
+    down: migration_20261201_120000_stock_requests.down,
+    name: '20261201_120000_stock_requests',
   },
 ];

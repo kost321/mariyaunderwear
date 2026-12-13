@@ -17,6 +17,7 @@ import { Products } from './collections/Products'
 import { Materials } from './collections/Materials'
 import { Orders } from './collections/Orders'
 import { Reviews } from './collections/Reviews'
+import { StockRequests } from './collections/StockRequests'
 import { Settings } from './globals/Settings'
 import { torgsoftImportHandler } from './lib/torgsoftImportEndpoint'
 import { mcpEndpoints } from './lib/mcpEndpoints'
@@ -69,7 +70,7 @@ export default buildConfig({
   },
 
   // Register all collections.
-  collections: [Products, ProductModels, Categories, Materials, Orders, Reviews, Media, Users],
+  collections: [Products, ProductModels, Categories, Materials, Orders, Reviews, StockRequests, Media, Users],
 
   // Global store settings.
   globals: [Settings],

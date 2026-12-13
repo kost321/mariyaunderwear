@@ -1,5 +1,5 @@
 import type { Material, Product } from '@/payload-types'
-import { isProductInStock, isSizeAvailable } from '@/lib/stock'
+import { compareSizes, isBraSize, isProductInStock, isSizeAvailable, sizeTokens } from '@/lib/stock'
 import { compareColors } from '@/lib/colors'
 
 /**
@@ -53,18 +53,6 @@ export function parseCatalogParams(raw: RawParams): CatalogParams {
     max: num(raw.max),
     sort: sort === 'price-asc' || sort === 'price-desc' ? sort : 'new',
   }
-}
-
-// Order of sizes in the filter; the rest (e.g. 75B) come after, alphabetically
-const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL']
-
-/** "M/L" → ["M", "L"]; Cyrillic "М" → Latin. */
-function sizeTokens(value: string): string[] {
-  return value
-    .replace(/М/g, 'M')
-    .split('/')
-    .map((s) => s.trim().toUpperCase())
-    .filter(Boolean)
 }
 
 function productSizes(p: Product): string[] {
@@ -127,6 +115,8 @@ export function availableFirst(products: Product[]): Product[] {
 
 export type CatalogFacets = {
   sizes: string[]
+  /** Band + cup sizes (75B); a filter block of their own, but the same ?size= param. */
+  braSizes: string[]
   colors: { name: string; hex: string | null }[]
   materials: { slug: string; title: string }[]
   /** How many products can be ordered now. */
@@ -147,15 +137,13 @@ export function getFacets(products: Product[]): CatalogFacets {
     for (const m of productMaterials(p)) if (m.slug) materials.set(m.slug, m)
   }
 
-  const rank = (s: string) => {
-    const i = SIZE_ORDER.indexOf(s)
-    return i === -1 ? SIZE_ORDER.length : i
-  }
+  const sortedSizes = [...sizes].sort(compareSizes)
   const prices = products.map((p) => p.price)
   const inStockCount = products.filter((p) => inStock(p)).length
 
   return {
-    sizes: [...sizes].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)),
+    sizes: sortedSizes.filter((s) => !isBraSize(s)),
+    braSizes: sortedSizes.filter(isBraSize),
     colors: [...colors].map(([name, hex]) => ({ name, hex })).sort((a, b) => compareColors(a.name, b.name)),
     materials: [...materials.values()]
       .sort(

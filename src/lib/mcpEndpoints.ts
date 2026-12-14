@@ -6,16 +6,19 @@ import type { Endpoint, PayloadRequest, Where } from 'payload'
  * sales asked in Claude):
  *   GET /api/mcp/products?page=
  *   GET /api/mcp/orders?page=&status=&from=&to=   (from/to: ISO date-times, both inclusive)
+ *   GET /api/mcp/stock-requests?page=&status=      («Повідомити про наявність»: what shoppers wait for)
  *
  * Access is by `Authorization: Bearer <MCP_READ_TOKEN>`, not by a Payload API key: every CMS user may
  * change and delete everything, so a key would give Claude the same rights. While the variable is unset the
  * endpoints answer 404.
- * The answers never contain customer data (name, phone, email, comment, TTN) or the wholesale price:
+ * The answers never contain customer data (name, phone, email, comment, TTN; a stock request comes without its
+ * phone) or the wholesale price:
  * the fields are listed one by one below, so a new collection field does not leak by itself.
  */
 const PAGE_SIZE = 200
 const MIN_TOKEN_LENGTH = 32
 const ORDER_STATUSES = ['new', 'processing', 'completed', 'cancelled']
+const STOCK_REQUEST_STATUSES = ['waiting', 'notified', 'failed', 'expired']
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest()
 
@@ -143,4 +146,45 @@ const orders: Endpoint = {
   },
 }
 
-export const mcpEndpoints: Endpoint[] = [products, orders]
+const stockRequests: Endpoint = {
+  path: '/mcp/stock-requests',
+  method: 'get',
+  handler: async (req) => {
+    const refusal = refuse(req)
+    if (refusal) return refusal
+    const params = paramsOf(req)
+    const page = pageOf(params)
+    if (!page) return badRequest('Invalid page')
+    const status = params.get('status')
+    if (status && !STOCK_REQUEST_STATUSES.includes(status)) return badRequest('Invalid status')
+
+    const result = await req.payload.find({
+      collection: 'stock-requests',
+      where: status ? { status: { equals: status } } : {},
+      // The product as an id only: its sku/colour come from /mcp/products, so no product field leaks here
+      depth: 0,
+      limit: PAGE_SIZE,
+      page,
+      sort: ['-createdAt', '-id'],
+      // Never the phone: it identifies the shopper
+      select: { product: true, size: true, status: true, createdAt: true, notifiedAt: true },
+    })
+    return Response.json(
+      {
+        docs: result.docs.map((r) => ({
+          id: r.id,
+          productId: (typeof r.product === 'object' ? r.product?.id : r.product) ?? null,
+          // Empty: any size of this product
+          size: r.size || null,
+          status: r.status,
+          createdAt: r.createdAt,
+          notifiedAt: r.notifiedAt ?? null,
+        })),
+        hasNextPage: result.hasNextPage,
+      },
+      noStore,
+    )
+  },
+}
+
+export const mcpEndpoints: Endpoint[] = [products, orders, stockRequests]

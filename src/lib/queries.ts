@@ -6,6 +6,7 @@ import { getPayload } from './payload'
 import type { Product, Category, Material, Review } from '@/payload-types'
 import { sortByColor } from '@/lib/colors'
 import type { Locale } from '@/i18n/routing'
+import { productLocales } from '@/lib/seo'
 
 /**
  * Data access layer. All product/category queries go through these
@@ -116,6 +117,21 @@ export const getProductBySlug = cache(async (slug: string, locale: Locale): Prom
   })
 
   return result.docs[0] ?? null
+})
+
+/** Languages the product is translated into (lib/seo productLocales): for canonical and hreflang. */
+export const getProductLocales = cache(async (slug: string): Promise<Locale[]> => {
+  const payload = await getPayload()
+  const result = await payload.find({
+    collection: 'products',
+    where: { slug: { equals: slug }, active: { equals: true } },
+    limit: 1,
+    depth: 0,
+    // Every language's own value, without the Ukrainian fallback
+    locale: 'all',
+    select: { title: true },
+  })
+  return productLocales(result.docs[0]?.title)
 })
 
 /**

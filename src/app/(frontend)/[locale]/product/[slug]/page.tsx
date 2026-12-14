@@ -5,6 +5,7 @@ import { routing, ogLocales, localePath, type Locale } from '@/i18n/routing'
 import { alternates } from '@/lib/seo'
 import {
   getProductBySlug,
+  getProductLocales,
   getAllProductSlugs,
   getColorVariants,
   getProductReviews,
@@ -74,7 +75,7 @@ function truncate(text: string, max: number): string {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { locale, slug } = await params
   const t = await getTranslations({ locale, namespace: 'ProductPage' })
-  const product = await getProductBySlug(slug, locale)
+  const [product, translated] = await Promise.all([getProductBySlug(slug, locale), getProductLocales(slug)])
   if (!product) return { title: t('notFound') }
 
   const ogImage = getMediaUrl(product.images?.[0]?.image)
@@ -86,7 +87,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title: title.length + TITLE_SUFFIX.length <= TITLE_MAX ? title : { absolute: title },
     description,
-    alternates: alternates(locale, `/product/${slug}`),
+    // Untranslated PL/EN page = the Ukrainian one: canonical to /ua (lib/seo)
+    alternates: alternates(locale, `/product/${slug}`, translated),
     openGraph: {
       title,
       description,

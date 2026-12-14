@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
-import { routing, localePath } from '@/i18n/routing'
+import { routing, localePath, type Locale } from '@/i18n/routing'
+import { productLocales } from '@/lib/seo'
 import { getPayload } from '@/lib/payload'
 import { getNonEmptyCategories } from '@/lib/queries'
 
@@ -10,11 +11,17 @@ const base = (process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000').rep
 // only the static URLs.
 export const dynamic = 'force-dynamic'
 
-type Page = Omit<MetadataRoute.Sitemap[number], 'url' | 'alternates'> & { path: string }
+type Page = Omit<MetadataRoute.Sitemap[number], 'url' | 'alternates'> & {
+  path: string
+  /** Languages the page exists in; all by default. A product only in those it is translated into. */
+  locales?: readonly Locale[]
+}
 
 /**
  * /sitemap.xml: home, catalog, info pages, non-empty categories and all active products, each in every
- * language with hreflang alternates. If the DB is unavailable, return only the static URLs instead of crashing.
+ * language with hreflang alternates. A product's PL/EN page is listed only once the product has its own title
+ * in that language: until then it is a copy of the Ukrainian one (canonical to /ua, lib/seo).
+ * If the DB is unavailable, return only the static URLs instead of crashing.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: Page[] = [
@@ -38,6 +45,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         limit: 5000,
         depth: 0,
         pagination: false,
+        locale: 'all',
+        select: { slug: true, updatedAt: true, title: true },
       }),
     ])
 
@@ -58,15 +67,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         lastModified: product.updatedAt,
         changeFrequency: 'weekly',
         priority: 0.7,
+        locales: productLocales(product.title),
       })
     }
   } catch (err) {
     console.error('[sitemap] БД недоступна, віддаємо лише статичні адреси:', err)
   }
 
-  return pages.flatMap(({ path, ...rest }) => {
-    const languages = Object.fromEntries(routing.locales.map((l) => [l, `${base}${localePath(l)}${path}`]))
-    return routing.locales.map((locale) => ({
+  return pages.flatMap(({ path, locales = routing.locales, ...rest }) => {
+    const languages = Object.fromEntries(locales.map((l) => [l, `${base}${localePath(l)}${path}`]))
+    return locales.map((locale) => ({
       ...rest,
       url: `${base}${localePath(locale)}${path}`,
       alternates: { languages },

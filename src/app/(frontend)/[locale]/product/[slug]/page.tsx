@@ -1,13 +1,12 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { routing, ogLocales, localePath, type Locale } from '@/i18n/routing'
+import { ogLocales, localePath, type Locale } from '@/i18n/routing'
 import { alternates } from '@/lib/seo'
 import {
   getProductBySlug,
   getProductLocales,
   getReplacementSlug,
-  getAllProductSlugs,
   getColorVariants,
   getProductReviews,
 } from '@/lib/queries'
@@ -27,27 +26,9 @@ import { ProductReviews } from '@/components/shop/reviews/ProductReviews'
 
 type Params = { params: Promise<{ locale: Locale; slug: string }> }
 
-/**
- * ISR: the page is static, but at least once every 60 seconds Next rebuilds
- * it with fresh data from the DB. Admin edits (price, colors, model
- * variants) are picked up without a manual redeploy.
- */
-export const revalidate = 60
-
-/**
- * SSG: pre-generate pages for all active products in every language.
- * Makes the pages static and as SEO-friendly as possible.
- * The slug is shared by all languages: /ua/product/x, /pl/product/x, /en/product/x.
- */
-export async function generateStaticParams() {
-  try {
-    const slugs = await getAllProductSlugs()
-    return routing.locales.flatMap((locale) => slugs.map((slug) => ({ locale, slug })))
-  } catch {
-    // DB is unavailable during the build (for example on Railway without a connected database)
-    return []
-  }
-}
+// Rendered on every request, like the other pages. It used to be ISR (revalidate = 60), but then the first
+// visitor after a quiet period got the old copy, so a card showed the discount and its page the regular price.
+export const dynamic = 'force-dynamic'
 
 /** HTML description → plain text (for meta description and JSON-LD). */
 function toPlainText(html?: string | null): string {

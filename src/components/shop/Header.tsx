@@ -13,21 +13,16 @@ import { LanguageSwitcher } from './LanguageSwitcher'
 import { MobileMenu, type MenuCategory } from './MobileMenu'
 
 // "Головна · Бестселери · Каталог" as in the mockup, plus "Новинки" (the newest products).
-// "Бестселери" are products ticked in the admin, "Знижки" the products on promotion now; each link is
-// hidden until there is at least one such product.
+// "Бестселери" are products ticked in the admin; the link is hidden until there is at least one.
+// "Знижки" is only in the catalog (owner's decision): the menu does not change when a promotion starts or ends.
 // Used by the desktop nav and the burger menu.
 // Labels come from the Header namespace of src/messages.
 const BESTSELLERS_LINK = { href: '/catalog?bestseller=1', key: 'bestsellers' } as const
-const SALE_LINK = { href: '/catalog?sale=1', key: 'sale' } as const
 
-// How many links fit on the left of the centred logo at 1024px
-const MAX_DESKTOP_LINKS = 4
-
-function navLinks(showBestsellers: boolean, showSale: boolean) {
+function navLinks(showBestsellers: boolean) {
   return [
     { href: '/', key: 'home' },
     ...(showBestsellers ? [BESTSELLERS_LINK] : []),
-    ...(showSale ? [SALE_LINK] : []),
     { href: '/catalog?sort=new', key: 'newArrivals' },
     { href: '/catalog', key: 'catalog' },
   ] as const
@@ -41,19 +36,9 @@ const iconButton = 'relative -m-2 flex h-11 w-11 items-center justify-center tex
  * on other pages it drops a panel with live results over the page (HeaderSearch).
  * Client component because it reads the cart state and opens the menu and the search.
  */
-export function Header({
-  categories,
-  showBestsellers,
-  showSale,
-}: {
-  categories: MenuCategory[]
-  showBestsellers: boolean
-  showSale: boolean
-}) {
+export function Header({ categories, showBestsellers }: { categories: MenuCategory[]; showBestsellers: boolean }) {
   const t = useTranslations('Header')
-  const links = navLinks(showBestsellers, showSale).map((link) => ({ href: link.href, label: t(link.key) }))
-  // With both sections shown there is one link too many: "Головна" goes, as the logo leads home anyway
-  const desktopLinks = links.length > MAX_DESKTOP_LINKS ? links.filter((link) => link.href !== '/') : links
+  const links = navLinks(showBestsellers).map((link) => ({ href: link.href, label: t(link.key) }))
   const { totalCount } = useCart()
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -87,7 +72,7 @@ export function Header({
           </button>
           {/* Four links fit beside the centred logo at 1024px only with the smaller gap */}
           <nav className="hidden items-center gap-6 text-base text-brown lg:flex xl:gap-9">
-            {desktopLinks.map((link) => (
+            {links.map((link) => (
               <Link key={link.href} href={link.href} className="transition-opacity hover:opacity-70">
                 {link.label}
               </Link>

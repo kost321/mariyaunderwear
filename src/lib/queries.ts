@@ -126,7 +126,7 @@ export const hasBestsellers = cache(async (): Promise<boolean> => {
 })
 
 /**
- * Whether any active product is on promotion now. Without one the header and the catalog hide «Знижки».
+ * Whether any active product is on promotion now. Without one the catalog hides «Знижки».
  */
 export const hasDiscounts = cache(async (): Promise<boolean> => {
   const promotions = await getRunningPromotions()
@@ -306,20 +306,6 @@ export async function getDeliveryPaymentHtml(): Promise<string | null> {
     // The settings table is not created yet (e.g. a build before the migration); do not crash the page.
     return null
   }
-}
-
-/** Slugs of all active products, for generateStaticParams (SSG/SEO). */
-export async function getAllProductSlugs(): Promise<string[]> {
-  const payload = await getPayload()
-
-  const result = await payload.find({
-    collection: 'products',
-    where: { active: { equals: true } },
-    limit: 1000,
-    depth: 0,
-  })
-
-  return result.docs.map((doc) => doc.slug).filter(Boolean) as string[]
 }
 
 /**

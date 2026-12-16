@@ -104,7 +104,7 @@ Quiet and short. The brand is calm, so motion is feedback, not decoration.
   first, then the same meaning in PL/EN. Polish quotes „…”, English “…”.
 - Prices: `1 250 грн` (PL/EN: `1 250 UAH`) via `formatPrice(value, t('Common.currency'))` (`src/lib/utils.ts`). Not `Intl.NumberFormat`: its output
   differs between Node and the browser and breaks hydration (overrides the Vercel `Intl.*` rule).
-- Discounts: current price first in `ink`, the regular one after it, smaller, crossed out, `brown`; the badge is a `pink` capsule «−20%» (real minus sign). No red prices, countdowns or «тільки сьогодні». A sold-out photo keeps «Немає в наявності» instead of the badge.
+- Discounts: current price first in `ink`, the regular one after it, smaller, crossed out, `brown`; the badge is a `pink` capsule «−20%» (real minus sign). No red prices, countdowns or «тільки сьогодні». A sold-out product shows only its regular price, not crossed out, and no badge.
 - Product naming: «Нічна сорочка «Ранкова ніжність»», then color · size; the same order everywhere.
 - Error messages say what to do next («Вкажіть номер у форматі +380…»), not just what is wrong.
 - No English in the Ukrainian UI («Електронна пошта», not «Email»).

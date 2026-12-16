@@ -48,7 +48,7 @@ export async function getProducts(options: {
   q?: string
   /** Only products ticked «Бестселер» in the admin. */
   bestseller?: boolean
-  /** Only products on promotion now («Знижки»). */
+  /** Only products on promotion now («Знижки»); sold-out ones have no discount (lib/pricing). */
   discounted?: boolean
   limit?: number
 }): Promise<ShopProduct[]> {
@@ -126,7 +126,7 @@ export const hasBestsellers = cache(async (): Promise<boolean> => {
 })
 
 /**
- * Whether any active product is on promotion now. Without one the catalog hides «Знижки».
+ * Whether any active product in stock is on promotion now. Without one the catalog hides «Знижки».
  */
 export const hasDiscounts = cache(async (): Promise<boolean> => {
   const promotions = await getRunningPromotions()
@@ -135,7 +135,7 @@ export const hasDiscounts = cache(async (): Promise<boolean> => {
   const { docs } = await payload.find({
     collection: 'products',
     where: { active: { equals: true } },
-    select: { price: true, category: true, model: true },
+    select: { price: true, category: true, model: true, sizes: true },
     depth: 0,
     pagination: false,
   })

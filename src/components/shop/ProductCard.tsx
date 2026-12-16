@@ -13,7 +13,7 @@ import { cn, colorLabel, isLightColor, shortProductTitle } from '@/lib/utils'
  * one is in alt) and under it the price with the colour: 790 грн ● чайна роза.
  * No category line: in the catalog it repeats the chip that is already selected.
  * A sold-out card says so on the photo and is dimmed, so nobody opens it to find every size crossed out.
- * On promotion: the «−20%» badge on the photo (unless sold out) and the regular price crossed out.
+ * On promotion: the «−20%» badge on the photo and the regular price crossed out; never on a sold-out card (lib/pricing).
  * Server Component: a link to the product page, with the client "+" beside it.
  */
 export function ProductCard({

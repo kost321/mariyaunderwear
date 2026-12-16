@@ -1,4 +1,5 @@
 import type { Product, Promotion } from '@/payload-types'
+import { isProductInStock } from '@/lib/stock'
 
 /**
  * Discounts («Акції», collections/Promotions). The only place where a discounted price is calculated:
@@ -10,7 +11,7 @@ import type { Product, Promotion } from '@/payload-types'
 
 /**
  * A product as the storefront sells it: `price` is what the shopper pays. `oldPrice` (the regular price)
- * and `discountPercent` are set only while a promotion applies.
+ * and `discountPercent` are set only while a promotion applies and the product is in stock.
  */
 export type ShopProduct = Product & { oldPrice?: number; discountPercent?: number }
 
@@ -18,7 +19,7 @@ type PromotionTerms = Pick<
   Promotion,
   'active' | 'percent' | 'startsAt' | 'endsAt' | 'appliesTo' | 'categories' | 'models' | 'products' | 'excludeProducts'
 >
-type Priced = Pick<Product, 'id' | 'price' | 'category' | 'model'>
+type Priced = Pick<Product, 'id' | 'price' | 'category' | 'model' | 'sizes'>
 
 /** Calendar day in Ukraine, YYYY-MM-DD: promotions start and end at midnight in Kyiv, whatever the server's zone. */
 export const kyivDay = (now = new Date()): string =>
@@ -52,12 +53,14 @@ function covers(p: PromotionTerms, product: Priced): boolean {
 
 /**
  * The product with its current price. `promotions` are the running ones (lib/promotions). Promotions do not
- * add up: the largest percent wins. Prices are whole hryvnias.
+ * add up: the largest percent wins. Prices are whole hryvnias. A sold-out product keeps its regular price (the
+ * discount returns with the stock), so a query with `select` must include `sizes`.
  */
 export function withDiscount<T extends Priced>(
   product: T,
   promotions: PromotionTerms[],
 ): T & { oldPrice?: number; discountPercent?: number } {
+  if (!isProductInStock(product.sizes)) return product
   const percent = Math.max(0, ...promotions.filter((p) => covers(p, product)).map((p) => p.percent))
   const price = Math.round((product.price * (100 - percent)) / 100)
   // A discount rounded away on a tiny price is no discount

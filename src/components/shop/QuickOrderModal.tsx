@@ -5,12 +5,13 @@ import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import { useLocale, useTranslations } from 'next-intl'
 import { Check, Loader2, X } from 'lucide-react'
-import type { CartItem } from '@/types/shop'
+import type { CartItem, CartPrices } from '@/types/shop'
 import { normalizeUaPhone, UA_PHONE_PREFIX, uaPhoneDigits } from '@/lib/phone'
 import { focusFirstInvalid } from '@/lib/formErrors'
-import { newOrderKey, submitOrder } from '@/lib/submitOrder'
+import { PricesChangedError, newOrderKey, submitOrder } from '@/lib/submitOrder'
 import { CONTACTS, phoneHref } from '@/lib/contacts'
-import { colorLabel, formatPrice, shortProductTitle } from '@/lib/utils'
+import { colorLabel, shortProductTitle } from '@/lib/utils'
+import { Price } from '@/components/shop/Price'
 import { usePhoneMask } from '@/hooks/usePhoneMask'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { FormField } from '@/components/shop/FormField'
@@ -24,12 +25,11 @@ import { FormField } from '@/components/shop/FormField'
  * works like the checkout (lib/submitOrder): the button is locked, a retry reuses the order key, and the
  * error stays under the button with the shop's phone. After the order the window says so itself.
  */
-export function QuickOrderModal({ open, onClose, item }: { open: boolean; onClose: () => void; item: CartItem }) {
+export function QuickOrderModal({ open, onClose, item: selected }: { open: boolean; onClose: () => void; item: CartItem }) {
   const t = useTranslations('QuickOrder')
   const tPhone = useTranslations('Phone')
   const tField = useTranslations('Fields')
   const tOrder = useTranslations('Order')
-  const currency = useTranslations('Common')('currency')
   const locale = useLocale()
   const [name, setName] = useState('')
   const [phoneValue, setPhoneValue] = useState(UA_PHONE_PREFIX)
@@ -38,6 +38,11 @@ export function QuickOrderModal({ open, onClose, item }: { open: boolean; onClos
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [orderId, setOrderId] = useState<number | null>(null)
+  // Prices from a refused order (a promotion ended after the page was opened): shown here and sent with the retry
+  const [newPrices, setNewPrices] = useState<CartPrices>({})
+  const newPrice = newPrices[selected.productId]
+  // oldPrice is named on purpose: it is absent from the answer once the promotion is over
+  const item: CartItem = newPrice ? { ...selected, price: newPrice.price, oldPrice: newPrice.oldPrice } : selected
   const submitting = useRef(false)
   const orderKey = useRef('')
   const phone = usePhoneMask(
@@ -116,6 +121,7 @@ export function QuickOrderModal({ open, onClose, item }: { open: boolean; onClos
       setName('')
       setPhoneValue(UA_PHONE_PREFIX)
     } catch (e) {
+      if (e instanceof PricesChangedError) setNewPrices(e.prices)
       setError(e instanceof Error && e.message ? e.message : tOrder('serverError'))
     } finally {
       submitting.current = false
@@ -184,7 +190,9 @@ export function QuickOrderModal({ open, onClose, item }: { open: boolean; onClos
                 <p className="leading-5 text-ink">{title}</p>
                 <p className="mt-0.5 text-brown">{variant}</p>
               </div>
-              <p className="shrink-0 pr-1 text-sm font-medium tabular-nums text-ink">{formatPrice(item.price * item.quantity, currency)}</p>
+              <p className="flex shrink-0 flex-col items-end pr-1 text-sm font-medium tabular-nums text-ink">
+                <Price price={item.price} oldPrice={item.oldPrice} quantity={item.quantity} oldClassName="text-xs" />
+              </p>
             </div>
 
             <div className="mt-5 grid gap-4">

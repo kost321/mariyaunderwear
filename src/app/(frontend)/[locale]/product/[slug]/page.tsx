@@ -15,7 +15,7 @@ import { getMediaUrl } from '@/lib/media'
 import { ProductDetails, type ProductFacts } from '@/components/shop/ProductDetails'
 import { ProductDescription } from '@/components/shop/ProductDescription'
 import { ProductCard } from '@/components/shop/ProductCard'
-import type { Product } from '@/payload-types'
+import type { ShopProduct } from '@/lib/pricing'
 import { isProductInStock } from '@/lib/stock'
 import { productMaterials } from '@/lib/catalog'
 import { JsonLd, SITE_URL, breadcrumbsLd } from '@/components/shop/JsonLd'
@@ -133,7 +133,7 @@ export default async function ProductPage({ params }: Params) {
   // relatedProducts: products hand-picked in the admin (relationship, hasMany).
   // With depth: 2 Payload returns them as full objects, not just ids.
   const relatedProducts = (product.relatedProducts ?? []).filter(
-    (item): item is Product => typeof item === 'object' && item !== null,
+    (item): item is ShopProduct => typeof item === 'object' && item !== null,
   )
 
   // Breadcrumbs for search results: Головна › category › product

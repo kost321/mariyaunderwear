@@ -7,13 +7,13 @@ import { Search, X } from 'lucide-react'
 import type { SearchItem, SearchResponse } from '@/app/(frontend)/api/search/route'
 import { Link } from '@/i18n/navigation'
 import { localePath } from '@/i18n/routing'
-import { cn, formatPrice, isLightColor } from '@/lib/utils'
+import { cn, isLightColor } from '@/lib/utils'
+import { Price } from '@/components/shop/Price'
 
 const MIN_CHARS = 2
 
 function ResultRow({ item, onPick }: { item: SearchItem; onPick: () => void }) {
   const t = useTranslations('Search')
-  const currency = useTranslations('Common')('currency')
   return (
     <li>
       <Link
@@ -29,7 +29,7 @@ function ResultRow({ item, onPick }: { item: SearchItem; onPick: () => void }) {
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm text-ink">{item.title}</span>
           <span className="mt-0.5 flex items-center gap-1.5 text-sm text-brown">
-            {formatPrice(item.price, currency)}
+            <Price price={item.price} oldPrice={item.oldPrice} />
             {item.hex && (
               <span
                 aria-hidden

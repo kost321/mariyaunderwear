@@ -6,7 +6,7 @@ import { Inter, Podkova } from 'next/font/google'
 import { CartProvider } from '@/hooks/useCart'
 import { Header } from '@/components/shop/Header'
 import { Footer } from '@/components/shop/Footer'
-import { getNonEmptyCategories, hasBestsellers } from '@/lib/queries'
+import { getNonEmptyCategories, hasBestsellers, hasDiscounts } from '@/lib/queries'
 import { routing, ogLocales } from '@/i18n/routing'
 import { alternates } from '@/lib/seo'
 import '../globals.css'
@@ -64,9 +64,10 @@ export default async function FrontendLayout({ children, params }: Props) {
   const t = await getTranslations({ locale, namespace: 'Common' })
 
   // Categories with products for the side menu; if the DB is unavailable the menu renders without them and the site does not crash
-  const [allCategories, showBestsellers] = await Promise.all([
+  const [allCategories, showBestsellers, showSale] = await Promise.all([
     getNonEmptyCategories(locale).catch(() => []),
     hasBestsellers().catch(() => false),
+    hasDiscounts().catch(() => false),
   ])
   const categories = allCategories.flatMap((c) => (c.slug ? [{ slug: c.slug, title: c.title ?? '' }] : []))
 
@@ -83,7 +84,7 @@ export default async function FrontendLayout({ children, params }: Props) {
         </a>
         <NextIntlClientProvider>
           <CartProvider>
-            <Header categories={categories} showBestsellers={showBestsellers} />
+            <Header categories={categories} showBestsellers={showBestsellers} showSale={showSale} />
             {/* tabIndex -1: the skip link moves the keyboard focus here, not only the scroll; no ring around the whole page */}
             <main id="main" tabIndex={-1} className="container flex-1 py-8 outline-none">
               {children}

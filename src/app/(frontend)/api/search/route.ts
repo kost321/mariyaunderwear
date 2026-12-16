@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import type { Product } from '@/payload-types'
+import type { ShopProduct } from '@/lib/pricing'
 import { getProducts } from '@/lib/queries'
 import { availableFirst } from '@/lib/catalog'
 import { getMediaUrl } from '@/lib/media'
@@ -19,6 +19,8 @@ export type SearchItem = {
   href: string
   title: string
   price: number
+  /** Regular price while the product is on promotion */
+  oldPrice?: number
   color: string | null
   hex: string | null
   image: string | null
@@ -34,12 +36,13 @@ export type SearchResponse = {
   suggestions: SearchItem[]
 }
 
-function toItem(p: Product): SearchItem {
+function toItem(p: ShopProduct): SearchItem {
   const color = p.colorName ?? p.colors?.[0]?.name ?? null
   return {
     href: `/product/${p.slug}`,
     title: shortProductTitle(p.title ?? ''),
     price: p.price,
+    oldPrice: p.oldPrice,
     color: color ? colorLabel(color).toLowerCase() : null,
     hex: (p.colorName ? p.colorHex : p.colors?.[0]?.hex) ?? null,
     image: getMediaUrl(p.images?.[0]?.image) ?? null,

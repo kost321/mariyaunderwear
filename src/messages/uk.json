@@ -19,7 +19,10 @@
     "prev": "Назад",
     "next": "Вперед",
     "skipToContent": "Перейти до вмісту",
-    "perItem": "{price} за шт."
+    "perItem": "{price} за шт.",
+    "regularPrice": "Звичайна ціна",
+    "salePrice": "Ціна зі знижкою",
+    "discount": "Знижка {percent}%"
   },
   "Totals": {
     "subtotal": "Сума",
@@ -66,6 +69,7 @@
   "Header": {
     "home": "Головна",
     "bestsellers": "Бестселери",
+    "sale": "Знижки",
     "newArrivals": "Новинки",
     "catalog": "Каталог",
     "openMenu": "Відкрити меню",
@@ -274,15 +278,25 @@
   "Catalog": {
     "title": "Каталог",
     "description": "Каталог Mariya Underwear: жіночі нічні сорочки, піжами, халати та комплекти для дому й сну. Доставка Новою поштою.",
-    "bestsellers": "Бестселери",
-    "bestsellersDescription": "Бестселери Mariya Underwear: нічні сорочки, піжами та домашній одяг, які обирають найчастіше. Доставка Новою поштою.",
+    "sections": {
+      "bestseller": {
+        "title": "Бестселери",
+        "description": "Бестселери Mariya Underwear: нічні сорочки, піжами та домашній одяг, які обирають найчастіше. Доставка Новою поштою.",
+        "empty": "Бестселери скоро зʼявляться",
+        "emptyHint": "Поки що подивіться весь каталог."
+      },
+      "sale": {
+        "title": "Знижки",
+        "description": "Знижки Mariya Underwear: нічні сорочки, піжами та домашній одяг за зниженою ціною. Доставка Новою поштою.",
+        "empty": "Зараз знижок немає",
+        "emptyHint": "Поки що подивіться весь каталог."
+      }
+    },
     "categoryDescription": "{title} від Mariya Underwear — жіночий домашній одяг і білизна для сну. Доставка Новою поштою по Україні.",
     "categories": "Категорії",
     "all": "Усі товари",
     "count": "{count, plural, one {# товар} few {# товари} many {# товарів} other {# товару}}",
     "empty": {
-      "bestsellersSoon": "Бестселери скоро зʼявляться",
-      "bestsellersSoonHint": "Поки що подивіться весь каталог.",
       "noFilters": "Немає товарів з такими фільтрами",
       "noFiltersHint": "Спробуйте прибрати частину фільтрів або подивіться весь каталог.",
       "queryFilters": "За запитом «{q}» з такими фільтрами нічого немає",
@@ -432,7 +446,8 @@
     "outOfStock": "Немає в наявності: {title}",
     "outOfStockSize": "Немає в наявності: {title}, розмір {size}",
     "notEnough": "Недостатньо в наявності: {title}, розмір {size} (залишилось {stock} шт.)",
-    "colorUnavailable": "Колір недоступний: {title}, {color}"
+    "colorUnavailable": "Колір недоступний: {title}, {color}",
+    "pricesChanged": "Ціна змінилася, поки ви оформлювали замовлення. Перевірте нову суму й надішліть замовлення ще раз."
   },
   "OrderEmail": {
     "subject": "Ваше замовлення #{id} — Mariya Underwear",

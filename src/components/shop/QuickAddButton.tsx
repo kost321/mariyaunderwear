@@ -12,6 +12,8 @@ export type QuickAddProduct = {
   id: string
   title: string
   price: number
+  /** Regular price while the product is on promotion */
+  oldPrice?: number
   slug: string
   image?: string
   /** The card's colour: its own colour, or the only one of the legacy colours array */
@@ -77,6 +79,7 @@ export function QuickAddButton({ product }: { product: QuickAddProduct }) {
       productId: product.id,
       title: product.title,
       price: product.price,
+      oldPrice: product.oldPrice,
       slug: product.slug,
       image: product.image,
       size: size.value,

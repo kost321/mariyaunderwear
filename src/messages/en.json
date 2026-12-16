@@ -19,7 +19,10 @@
     "prev": "Back",
     "next": "Forward",
     "skipToContent": "Skip to content",
-    "perItem": "{price} each"
+    "perItem": "{price} each",
+    "regularPrice": "Regular price",
+    "salePrice": "Sale price",
+    "discount": "{percent}% off"
   },
   "Totals": {
     "subtotal": "Subtotal",
@@ -66,6 +69,7 @@
   "Header": {
     "home": "Home",
     "bestsellers": "Bestsellers",
+    "sale": "Sale",
     "newArrivals": "New arrivals",
     "catalog": "Catalog",
     "openMenu": "Open menu",
@@ -274,15 +278,25 @@
   "Catalog": {
     "title": "Catalog",
     "description": "The Mariya Underwear catalog: women's nightgowns, pajamas, robes and sets for home and sleep. Nova Poshta delivery.",
-    "bestsellers": "Bestsellers",
-    "bestsellersDescription": "Mariya Underwear bestsellers: the nightgowns, pajamas and homewear chosen most often. Nova Poshta delivery.",
+    "sections": {
+      "bestseller": {
+        "title": "Bestsellers",
+        "description": "Mariya Underwear bestsellers: the nightgowns, pajamas and homewear chosen most often. Nova Poshta delivery.",
+        "empty": "Bestsellers are coming soon",
+        "emptyHint": "Meanwhile, take a look at the whole catalog."
+      },
+      "sale": {
+        "title": "Sale",
+        "description": "Mariya Underwear sale: nightgowns, pajamas and homewear at a lower price. Nova Poshta delivery.",
+        "empty": "There are no discounts right now",
+        "emptyHint": "Meanwhile, take a look at the whole catalog."
+      }
+    },
     "categoryDescription": "{title} by Mariya Underwear: women's homewear and sleepwear. Nova Poshta delivery across Ukraine.",
     "categories": "Categories",
     "all": "All products",
     "count": "{count, plural, one {# product} other {# products}}",
     "empty": {
-      "bestsellersSoon": "Bestsellers are coming soon",
-      "bestsellersSoonHint": "Meanwhile, take a look at the whole catalog.",
       "noFilters": "No products match these filters",
       "noFiltersHint": "Try removing some filters or browse the whole catalog.",
       "queryFilters": "Nothing matches “{q}” with these filters",
@@ -432,7 +446,8 @@
     "outOfStock": "Out of stock: {title}",
     "outOfStockSize": "Out of stock: {title}, size {size}",
     "notEnough": "Not enough in stock: {title}, size {size} ({stock} left)",
-    "colorUnavailable": "Color unavailable: {title}, {color}"
+    "colorUnavailable": "Color unavailable: {title}, {color}",
+    "pricesChanged": "The price changed while you were placing the order. Check the new total and send the order again."
   },
   "OrderEmail": {
     "subject": "Your order #{id} — Mariya Underwear",

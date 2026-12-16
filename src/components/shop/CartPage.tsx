@@ -19,7 +19,8 @@ import type { StockResponse } from '@/app/(frontend)/api/stock/route'
 import { PAYMENT_METHODS } from '@/lib/payment'
 import { normalizeUaPhone, UA_PHONE_PREFIX, uaPhoneDigits } from '@/lib/phone'
 import { focusFirstInvalid, isEmail } from '@/lib/formErrors'
-import { newOrderKey, submitOrder } from '@/lib/submitOrder'
+import { PricesChangedError, newOrderKey, submitOrder } from '@/lib/submitOrder'
+import { Price } from '@/components/shop/Price'
 import { usePhoneMask } from '@/hooks/usePhoneMask'
 
 type Step = 'cart' | 'checkout'
@@ -144,7 +145,6 @@ function CheckoutSteps({
 /** Line of the "Ваше замовлення" panel: small photo, the name as in the cart, colour · size, amount. */
 function SummaryItem({ item }: { item: CartItem }) {
   const t = useTranslations('Cart')
-  const currency = useTranslations('Common')('currency')
   return (
     <li className="flex gap-3">
       <div className={cn(photo, 'aspect-[4/5] w-16 shrink-0 rounded-xl')}>
@@ -157,7 +157,9 @@ function SummaryItem({ item }: { item: CartItem }) {
           {item.quantity > 1 && ` · ${t('pcs', { count: item.quantity })}`}
         </p>
       </div>
-      <p className="shrink-0 text-sm tabular-nums text-ink">{formatPrice(item.price * item.quantity, currency)}</p>
+      <p className="flex shrink-0 flex-col items-end text-sm tabular-nums text-ink">
+        <Price price={item.price} oldPrice={item.oldPrice} quantity={item.quantity} oldClassName="text-xs" />
+      </p>
     </li>
   )
 }
@@ -240,7 +242,9 @@ function BagItem({
             <QuantityStepper value={item.quantity} onChange={onQuantity} max={lineMax(item)} label={t('quantityOf', { title })} />
           )}
           <div className="text-right">
-            <p className="text-[15px] font-medium tabular-nums text-ink">{formatPrice(item.price * item.quantity, currency)}</p>
+            <p className="text-[15px] font-medium tabular-nums text-ink">
+              <Price price={item.price} oldPrice={item.oldPrice} quantity={item.quantity} oldClassName="ml-1 text-[13px]" />
+            </p>
             {item.quantity > 1 && (
               <p className="text-xs tabular-nums text-brown">{common('perItem', { price: formatPrice(item.price, currency) })}</p>
             )}
@@ -314,7 +318,7 @@ function RemovedToast({
 }
 
 export function CartPage() {
-  const { items, ready, totalCount, totalPrice, removeItem, restoreItem, updateQuantity, applyStock, clear } = useCart()
+  const { items, ready, totalCount, totalPrice, removeItem, restoreItem, updateQuantity, applyStock, applyPrices, clear } = useCart()
   const t = useTranslations('Cart')
   const tField = useTranslations('Fields')
   const tPhone = useTranslations('Phone')
@@ -339,7 +343,7 @@ export function CartPage() {
   const [lastName, setLastName] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  // Current stock for the products in the cart: the snapshot taken when adding goes stale (sold out since,
+  // Current stock and prices for the products in the cart: the snapshot taken when adding goes stale (sold out since,
   // carts saved before it existed). Fetched again only when the set of products changes; on a network
   // error the snapshot stays and the order API still checks the stock.
   const productIds = [...new Set(items.map((i) => i.productId))].sort().join(',')
@@ -348,10 +352,14 @@ export function CartPage() {
     const controller = new AbortController()
     fetch(`/api/stock?ids=${productIds}`, { signal: controller.signal, cache: 'no-store' })
       .then((res) => (res.ok ? (res.json() as Promise<StockResponse>) : null))
-      .then((data) => data && applyStock(data.stock))
+      .then((data) => {
+        if (!data) return
+        applyStock(data.stock)
+        applyPrices(data.prices)
+      })
       .catch(() => {})
     return () => controller.abort()
-  }, [ready, productIds, applyStock])
+  }, [ready, productIds, applyStock, applyPrices])
   const hasSoldOut = items.some((i) => i.maxQuantity === 0)
   const [soldOutMessage, setSoldOutMessage] = useState(false)
   // Guard against a second submit while the order is on its way
@@ -544,6 +552,8 @@ export function CartPage() {
       router.replace(placed.token ? `/order/${placed.token}` : '/')
       clear()
     } catch (e) {
+      // A promotion ended meanwhile: the summary shows the new prices, the message asks to check them
+      if (e instanceof PricesChangedError) applyPrices(e.prices)
       // Everything typed stays in the form: the customer only presses the button again
       setError(e instanceof Error && e.message ? e.message : tOrder('serverError'))
     } finally {

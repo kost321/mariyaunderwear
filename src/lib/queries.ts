@@ -3,11 +3,13 @@ import 'server-only'
 import { cache } from 'react'
 import type { Where } from 'payload'
 import { getPayload } from './payload'
-import type { Product, Category, Material, Review } from '@/payload-types'
+import type { Product, Category, Material, Promotion, Review } from '@/payload-types'
 import { sortByColor } from '@/lib/colors'
 import type { Locale } from '@/i18n/routing'
 import { productLocales } from '@/lib/seo'
 import { isProductInStock } from '@/lib/stock'
+import { withDiscount, type ShopProduct } from '@/lib/pricing'
+import { findRunningPromotions } from '@/lib/promotions'
 
 /**
  * Data access layer. All product/category queries go through these
@@ -17,11 +19,26 @@ import { isProductInStock } from '@/lib/stock'
  * Language: localized fields (title, color, descriptions, alt, material names) are returned
  * in `locale`; if a translation is empty, Ukrainian is used (fallbackLocale).
  *
+ * Prices: products come out as ShopProduct (lib/pricing): `price` is the current price with the promotions
+ * applied, `oldPrice` the regular one while there is a discount.
+ *
  * Functions called from several places of one page (layout, generateMetadata, the page) are wrapped in
  * React `cache`: within one request they hit the DB once. Nothing is cached between requests.
  */
 
 const FALLBACK_LOCALE = 'uk' satisfies Locale
+
+/** Promotions that apply today. */
+const getRunningPromotions = cache(async (): Promise<Promotion[]> => {
+  try {
+    return await findRunningPromotions(await getPayload())
+  } catch (err) {
+    // The promotions table is not created yet (a build before the migration): regular prices, not a crash.
+    // An order never takes this path (api/order).
+    console.error('[promotions] Не вдалося прочитати акції, показуємо звичайні ціни:', err)
+    return []
+  }
+})
 
 /** Get the list of active products (for the catalog). */
 export async function getProducts(options: {
@@ -31,9 +48,13 @@ export async function getProducts(options: {
   q?: string
   /** Only products ticked «Бестселер» in the admin. */
   bestseller?: boolean
+  /** Only products on promotion now («Знижки»). */
+  discounted?: boolean
   limit?: number
-}): Promise<Product[]> {
+}): Promise<ShopProduct[]> {
   const payload = await getPayload()
+  const promotions = await getRunningPromotions()
+  if (options.discounted && !promotions.length) return []
 
   // Base filter: active products only.
   const where: Where = {
@@ -70,10 +91,12 @@ export async function getProducts(options: {
     where.bestseller = { equals: true }
   }
 
+  const limit = options.limit ?? 100
   const result = await payload.find({
     collection: 'products',
     where,
-    limit: options.limit ?? 100,
+    // Whether a product is discounted is known only after the prices are calculated, so `limit` is applied then
+    limit: options.discounted ? 1000 : limit,
     sort: '-createdAt',
     locale: options.locale,
     fallbackLocale: FALLBACK_LOCALE,
@@ -85,7 +108,8 @@ export async function getProducts(options: {
   // Every product (including every color of a model) is shown in the catalog
   // as a separate tile. The color link only works on the product page
   // through the switcher (getColorVariants).
-  return result.docs
+  const products = result.docs.map((p) => withDiscount(p, promotions))
+  return options.discounted ? products.filter((p) => p.oldPrice).slice(0, limit) : products
 }
 
 /**
@@ -101,8 +125,25 @@ export const hasBestsellers = cache(async (): Promise<boolean> => {
   return totalDocs > 0
 })
 
+/**
+ * Whether any active product is on promotion now. Without one the header and the catalog hide «Знижки».
+ */
+export const hasDiscounts = cache(async (): Promise<boolean> => {
+  const promotions = await getRunningPromotions()
+  if (!promotions.length) return false
+  const payload = await getPayload()
+  const { docs } = await payload.find({
+    collection: 'products',
+    where: { active: { equals: true } },
+    select: { price: true, category: true, model: true },
+    depth: 0,
+    pagination: false,
+  })
+  return docs.some((p) => withDiscount(p, promotions).oldPrice)
+})
+
 /** Get one product by slug (for the product page). */
-export const getProductBySlug = cache(async (slug: string, locale: Locale): Promise<Product | null> => {
+export const getProductBySlug = cache(async (slug: string, locale: Locale): Promise<ShopProduct | null> => {
   const payload = await getPayload()
 
   const result = await payload.find({
@@ -117,7 +158,17 @@ export const getProductBySlug = cache(async (slug: string, locale: Locale): Prom
     fallbackLocale: FALLBACK_LOCALE,
   })
 
-  return result.docs[0] ?? null
+  const product = result.docs[0]
+  if (!product) return null
+  const promotions = await getRunningPromotions()
+  return withDiscount(
+    {
+      ...product,
+      // The «Схожі товари» cards show prices too
+      relatedProducts: product.relatedProducts?.map((r) => (typeof r === 'object' ? withDiscount(r, promotions) : r)),
+    },
+    promotions,
+  )
 })
 
 /**
@@ -163,7 +214,7 @@ export const getProductLocales = cache(async (slug: string): Promise<Locale[]> =
 export async function getColorVariants(
   modelId: number | string,
   locale: Locale,
-): Promise<Product[]> {
+): Promise<ShopProduct[]> {
   if (!modelId) return []
 
   const payload = await getPayload()
@@ -181,7 +232,8 @@ export async function getColorVariants(
     fallbackLocale: FALLBACK_LOCALE,
   })
 
-  return sortByColor(result.docs, (p) => p.colorName)
+  const promotions = await getRunningPromotions()
+  return sortByColor(result.docs.map((p) => withDiscount(p, promotions)), (p) => p.colorName)
 }
 
 /** Get all categories (for the menu/filter). */

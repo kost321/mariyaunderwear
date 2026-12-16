@@ -7,6 +7,15 @@ import { compareColors } from '@/lib/colors'
  * fetching from Payload, which makes it simpler to compute facets (which sizes/colors exist).
  */
 
+/**
+ * Sections of the catalog beside the categories: «Бестселери» (products ticked in the admin) and
+ * «Знижки» (products on promotion now). They are catalog chips, so they never combine with a category.
+ */
+export type CatalogSection = 'bestseller' | 'sale'
+
+/** Addresses: ?bestseller=1, ?sale=1 */
+export const sectionQuery = (section?: CatalogSection): Record<string, string> => (section ? { [section]: '1' } : {})
+
 export type CatalogSort = 'new' | 'price-asc' | 'price-desc'
 
 export type CatalogParams = {
@@ -18,11 +27,7 @@ export type CatalogParams = {
   materials: string[]
   /** Only products that can be ordered now ("Тільки в наявності"). */
   inStockOnly: boolean
-  /**
-   * The «Бестселери» section: only products ticked «Бестселер» in the admin (?bestseller=1).
-   * It is one of the catalog chips, like a category, so it never combines with one.
-   */
-  bestseller: boolean
+  section?: CatalogSection
   min?: number
   max?: number
   sort: CatalogSort
@@ -40,16 +45,16 @@ const num = (v: string | string[] | undefined) => {
 
 export function parseCatalogParams(raw: RawParams): CatalogParams {
   const sort = first(raw.sort)
-  const bestseller = first(raw.bestseller) === '1'
+  const section = (['sale', 'bestseller'] as const).find((s) => first(raw[s]) === '1')
   return {
-    category: bestseller ? undefined : first(raw.category) || undefined,
+    category: section ? undefined : first(raw.category) || undefined,
     q: first(raw.q)?.trim() || undefined,
     // Bra sizes have no filter button, so one left in an old link could not be unselected
     sizes: list(raw.size).filter((s) => !isBraSize(s)),
     colors: list(raw.color),
     materials: list(raw.material),
     inStockOnly: first(raw.stock) === 'in',
-    bestseller,
+    section,
     min: num(raw.min),
     max: num(raw.max),
     sort: sort === 'price-asc' || sort === 'price-desc' ? sort : 'new',

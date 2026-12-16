@@ -4,9 +4,9 @@ import { Link } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
 import { alternates } from '@/lib/seo'
 import type { Product } from '@/payload-types'
-import { getProducts, getNonEmptyCategories, hasBestsellers } from '@/lib/queries'
+import { getProducts, getNonEmptyCategories, hasBestsellers, hasDiscounts } from '@/lib/queries'
 import { isProductInStock } from '@/lib/stock'
-import { filterProducts, getFacets, parseCatalogParams } from '@/lib/catalog'
+import { filterProducts, getFacets, parseCatalogParams, sectionQuery, type CatalogSection } from '@/lib/catalog'
 import { cn } from '@/lib/utils'
 import { ProductCard } from '@/components/shop/ProductCard'
 import { CatalogSearch, FilterPanel, SortSelect } from '@/components/shop/catalog/CatalogFilters'
@@ -20,7 +20,7 @@ const catalogUrl = (query: Record<string, string | undefined>) => {
 
 /**
  * Nothing matched: say why (search or filters) and offer a way back to the products,
- * instead of a bare "not found". A search inside a section (a category or «Бестселери») says so:
+ * instead of a bare "not found". A search inside a section (a category, «Бестселери» or «Знижки») says so:
  * the chip narrows the search without it being obvious, while the product may sit in another section.
  */
 async function EmptyResult({
@@ -43,14 +43,14 @@ async function EmptyResult({
     params.colors.length > 0 ||
     params.materials.length > 0 ||
     Boolean(params.inStockOnly || params.min || params.max)
-  // «Скинути фільтри» keeps the chosen category or the «Бестселери» section
-  const bestseller = params.bestseller ? '1' : undefined
-  const inSection = Boolean(params.category || params.bestseller)
+  // «Скинути фільтри» keeps the chosen category or section
+  const inSection = Boolean(params.category || params.section)
   const t = await getTranslations({ locale, namespace: 'Catalog.empty' })
+  const tSections = await getTranslations({ locale, namespace: 'Catalog.sections' })
   const q = params.q ?? ''
   const [title, hint] = !params.q
-    ? params.bestseller && !hasFilters
-      ? [t('bestsellersSoon'), t('bestsellersSoonHint')]
+    ? params.section && !hasFilters
+      ? [tSections(`${params.section}.empty`), tSections(`${params.section}.emptyHint`)]
       : [t('noFilters'), t('noFiltersHint')]
     : hasFilters
       ? [t('queryFilters', { q }), t('queryFiltersHint')]
@@ -69,7 +69,7 @@ async function EmptyResult({
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         {params.q && hasFilters ? (
           <Link
-            href={catalogUrl({ category: params.category, q: params.q, bestseller })}
+            href={catalogUrl({ category: params.category, q: params.q, ...sectionQuery(params.section) })}
             className={`${button} border border-brown/50 text-brown hover:border-ink hover:text-ink`}
           >
             {t('resetFilters')}
@@ -77,7 +77,7 @@ async function EmptyResult({
         ) : null}
         {!params.q && hasFilters && inSection ? (
           <Link
-            href={catalogUrl({ category: params.category, bestseller })}
+            href={catalogUrl({ category: params.category, ...sectionQuery(params.section) })}
             className={`${button} border border-brown/50 text-brown hover:border-ink hover:text-ink`}
           >
             {t('resetFilters')}
@@ -121,16 +121,16 @@ type Props = { params: Promise<{ locale: Locale }>; searchParams: SearchParams }
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale } = await params
   const t = await getTranslations({ locale, namespace: 'Catalog' })
-  const { category, bestseller } = parseCatalogParams(await searchParams)
+  const { category, section } = parseCatalogParams(await searchParams)
   const active = category
     ? (await getNonEmptyCategories(locale).catch(() => [])).find((c) => c.slug === category)
     : undefined
   // Filtered views of the section point at the section itself
-  if (bestseller) {
+  if (section) {
     return {
-      title: t('bestsellers'),
-      description: t('bestsellersDescription'),
-      alternates: alternates(locale, '/catalog?bestseller=1'),
+      title: t(`sections.${section}.title`),
+      description: t(`sections.${section}.description`),
+      alternates: alternates(locale, catalogUrl(sectionQuery(section))),
     }
   }
   if (!active?.slug) {
@@ -158,22 +158,34 @@ export default async function CatalogPage({ params: routeParams, searchParams }:
   const raw = await searchParams
   const params = parseCatalogParams(raw)
 
-  // «Бестселери» (products ticked in the admin, ?bestseller=1) is one more chip beside the categories:
-  // «Усі товари» and the categories lead out of it. The chip is shown once a product is ticked.
-  const [baseProducts, categories, showBestsellers] = await Promise.all([
-    getProducts({ locale, categorySlug: params.category, q: params.q, bestseller: params.bestseller, limit: 1000 }),
+  // «Бестселери» and «Знижки» (lib/catalog CatalogSection) are chips beside the categories: «Усі товари» and
+  // the categories lead out of them. A chip is shown while the section has products, or while it is open.
+  const [baseProducts, categories, showBestsellers, showSale] = await Promise.all([
+    getProducts({
+      locale,
+      categorySlug: params.category,
+      q: params.q,
+      bestseller: params.section === 'bestseller',
+      discounted: params.section === 'sale',
+      limit: 1000,
+    }),
     getNonEmptyCategories(locale),
-    params.bestseller ? true : hasBestsellers(),
+    params.section === 'bestseller' || hasBestsellers(),
+    params.section === 'sale' || hasDiscounts(),
   ])
+  const sections: CatalogSection[] = [
+    ...(showBestsellers ? (['bestseller'] as const) : []),
+    ...(showSale ? (['sale'] as const) : []),
+  ]
   const facets = getFacets(baseProducts)
   const products = filterProducts(baseProducts, params)
   const activeCategory = categories.find((c) => c.slug === params.category)
-  const allProducts = !params.category && !params.bestseller
+  const allProducts = !params.category && !params.section
   // Nothing matched: offer a few products that can be ordered right now
   const suggestions = products.length
     ? []
     : (await getProducts({ locale, limit: 30 })).filter((p) => isProductInStock(p.sizes)).slice(0, 3)
-  const sectionTitle = params.bestseller ? t('bestsellers') : (activeCategory?.title ?? undefined)
+  const sectionTitle = params.section ? t(`sections.${params.section}.title`) : (activeCategory?.title ?? undefined)
   // A search inside a section found nothing: count the same search in the whole catalogue, so the empty
   // state can point there (filters are left out, as «Шукати в усіх товарах» drops them too)
   const elsewhere =
@@ -189,7 +201,7 @@ export default async function CatalogPage({ params: routeParams, searchParams }:
 
   return (
     <div className="lg:grid lg:grid-cols-[265px_1fr] lg:gap-x-10">
-      {(activeCategory?.slug || params.bestseller) && (
+      {(activeCategory?.slug || params.section) && (
         <JsonLd
           data={breadcrumbsLd(
             [
@@ -197,7 +209,7 @@ export default async function CatalogPage({ params: routeParams, searchParams }:
               { name: t('title'), url: '/catalog' },
               activeCategory?.slug
                 ? { name: activeCategory.title ?? '', url: `/catalog?category=${encodeURIComponent(activeCategory.slug)}` }
-                : { name: t('bestsellers'), url: '/catalog?bestseller=1' },
+                : { name: sectionTitle ?? '', url: catalogUrl(sectionQuery(params.section)) },
             ],
             locale,
           )}
@@ -207,14 +219,14 @@ export default async function CatalogPage({ params: routeParams, searchParams }:
       <div className="lg:col-start-2">
         <Breadcrumbs
           items={
-            params.bestseller
-              ? [{ name: home, href: '/' }, { name: t('title'), href: '/catalog' }, { name: t('bestsellers') }]
+            params.section
+              ? [{ name: home, href: '/' }, { name: t('title'), href: '/catalog' }, { name: sectionTitle ?? '' }]
               : [{ name: home, href: '/' }, { name: activeCategory ? (activeCategory.title ?? '') : t('title') }]
           }
         />
         {/* Same voice as the home page's "Ніжність щодня": large serif in normal case, no caps and tracking */}
         <h1 className="heading-page mt-2">
-          {activeCategory ? activeCategory.title : params.bestseller ? t('bestsellers') : t('title')}
+          {sectionTitle ?? t('title')}
         </h1>
       </div>
 
@@ -231,15 +243,16 @@ export default async function CatalogPage({ params: routeParams, searchParams }:
             <Link href={catalogUrl({ q: params.q })} className={chip(allProducts)} aria-current={allProducts ? 'page' : undefined}>
               {t('all')}
             </Link>
-            {showBestsellers && (
+            {sections.map((section) => (
               <Link
-                href={catalogUrl({ q: params.q, bestseller: '1' })}
-                className={chip(params.bestseller)}
-                aria-current={params.bestseller ? 'page' : undefined}
+                key={section}
+                href={catalogUrl({ q: params.q, ...sectionQuery(section) })}
+                className={chip(params.section === section)}
+                aria-current={params.section === section ? 'page' : undefined}
               >
-                {t('bestsellers')}
+                {t(`sections.${section}.title`)}
               </Link>
-            )}
+            ))}
             {categories.map((cat) => (
               <Link
                 key={cat.id}

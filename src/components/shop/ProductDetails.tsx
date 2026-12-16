@@ -5,14 +5,15 @@ import Image, { getImageProps, type ImageProps } from 'next/image'
 import { useTranslations } from 'next-intl'
 import { ChevronDown } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
-import type { Product } from '@/payload-types'
+import type { ShopProduct } from '@/lib/pricing'
 import { getMediaUrl, getMediaAlt } from '@/lib/media'
-import { cn, colorLabel, formatPrice, scrollBehavior, shortProductTitle } from '@/lib/utils'
+import { cn, colorLabel, scrollBehavior, shortProductTitle } from '@/lib/utils'
 import { sortByColor } from '@/lib/colors'
 import { QuantityStepper } from '@/components/shop/QuantityStepper'
 import { SizeChart } from '@/components/shop/SizeChart'
 import { PhotoLightbox } from '@/components/shop/PhotoLightbox'
 import { QuickOrderModal } from '@/components/shop/QuickOrderModal'
+import { DiscountBadge, Price } from '@/components/shop/Price'
 import { StockNotifyModal } from '@/components/shop/StockNotifyModal'
 import { Stars } from '@/components/shop/reviews/Stars'
 import { useCart } from '@/hooks/useCart'
@@ -228,9 +229,9 @@ export function ProductDetails({
   description,
   rating,
 }: {
-  product: Product
+  product: ShopProduct
   /** Other color cards of the same model (linked by the model field). */
-  colorVariants?: Product[]
+  colorVariants?: ShopProduct[]
   /** One-line composition and care for the block under the buy button (lib/productText, computed on the server) */
   facts?: ProductFacts
   /** Description, characteristics: under the gallery on desktop (beside the sticky panel), after the panel on phones */
@@ -240,7 +241,6 @@ export function ProductDetails({
 }) {
   const t = useTranslations('Product')
   const tNotify = useTranslations('StockNotify')
-  const currency = useTranslations('Common')('currency')
   const { items: cartItems, addItem } = useCart()
   const title = product.title ?? ''
 
@@ -290,6 +290,7 @@ export function ProductDetails({
     productId: String(product.id),
     title,
     price: product.price,
+    oldPrice: product.oldPrice,
     slug: product.slug ?? '',
     image: getMediaUrl(images[0]?.image),
     size,
@@ -434,7 +435,12 @@ export function ProductDetails({
             <span className="underline-offset-2 hover:underline">{t('reviewsCount', { count: rating.count })}</span>
           </a>
         )}
-        <p className="mt-3 text-2xl text-ink lg:mt-4">{formatPrice(product.price, currency)}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 lg:mt-4">
+          <p className="text-2xl text-ink">
+            <Price price={product.price} oldPrice={product.oldPrice} oldClassName="ml-1 text-lg" />
+          </p>
+          {product.discountPercent && <DiscountBadge percent={product.discountPercent} />}
+        </div>
         {product.sku && <p className="mt-4 text-xs text-brown">{t('sku', { sku: product.sku })}</p>}
         {/* The composition right by the price: the name says «шовк Армані», shoppers want to know what it is */}
         {facts?.composition && (

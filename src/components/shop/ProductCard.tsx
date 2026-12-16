@@ -1,17 +1,19 @@
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
-import type { Product } from '@/payload-types'
+import type { ShopProduct } from '@/lib/pricing'
 import { getMediaUrl, getMediaAlt } from '@/lib/media'
 import { isProductInStock } from '@/lib/stock'
 import { QuickAddButton } from '@/components/shop/QuickAddButton'
-import { cn, colorLabel, formatPrice, isLightColor, shortProductTitle } from '@/lib/utils'
+import { DiscountBadge, Price } from '@/components/shop/Price'
+import { cn, colorLabel, isLightColor, shortProductTitle } from '@/lib/utils'
 
 /**
  * Product card: photo with a round "+" that puts the product in the cart (QuickAddButton), then the short title (Нічна сорочка «Ранкова ніжність»; the full
  * one is in alt) and under it the price with the colour: 790 грн ● чайна роза.
  * No category line: in the catalog it repeats the chip that is already selected.
  * A sold-out card says so on the photo and is dimmed, so nobody opens it to find every size crossed out.
+ * On promotion: the «−20%» badge on the photo (unless sold out) and the regular price crossed out.
  * Server Component: a link to the product page, with the client "+" beside it.
  */
 export function ProductCard({
@@ -20,14 +22,13 @@ export function ProductCard({
   priority = false,
   className,
 }: {
-  product: Product
+  product: ShopProduct
   sizes?: string
   /** For the first cards of a list: the top one is the page's LCP image, so it loads right away */
   priority?: boolean
   className?: string
 }) {
   const t = useTranslations('Product')
-  const currency = useTranslations('Common')('currency')
   const title = product.title ?? ''
   // Take the first image from the gallery.
   const firstImage = product.images?.[0]?.image
@@ -74,6 +75,8 @@ export function ProductCard({
             <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-xs text-ink shadow-[0_2px_8px_rgba(64,56,52,0.15)]">
               {t('outOfStock')}
             </span>
+          ) : product.discountPercent ? (
+            <DiscountBadge percent={product.discountPercent} className="absolute left-3 top-3" />
           ) : null}
         </div>
 
@@ -83,8 +86,13 @@ export function ProductCard({
             {shortProductTitle(title)}
           </h3>
           <div className="mt-auto flex items-center gap-2.5">
-            <p className="whitespace-nowrap text-sm leading-5 text-brown sm:text-[15px] sm:leading-[22px]">
-              {formatPrice(product.price, currency)}
+            <p
+              className={cn(
+                'whitespace-nowrap text-sm leading-5 sm:text-[15px] sm:leading-[22px]',
+                product.oldPrice ? 'text-ink' : 'text-brown',
+              )}
+            >
+              <Price price={product.price} oldPrice={product.oldPrice} oldClassName="ml-0.5 text-[13px]" />
             </p>
             {swatch && (
               <span className="flex min-w-0 items-center gap-1.5 text-sm leading-5 text-brown">
@@ -93,7 +101,8 @@ export function ProductCard({
                   className={cn('h-2.5 w-2.5 shrink-0 rounded-full border', isLightColor(swatch) ? 'border-brown/40' : 'border-transparent')}
                   style={{ backgroundColor: swatch }}
                 />
-                {swatchName && <span className="truncate">{colorLabel(swatchName).toLowerCase()}</span>}
+                {/* Two prices leave no room for the colour name in a phone's half-width card: the dot stays, the name is read out */}
+                {swatchName && <span className={cn('truncate', product.oldPrice && 'max-sm:sr-only')}>{colorLabel(swatchName).toLowerCase()}</span>}
                 {extraColors > 0 && <span className="shrink-0">+{extraColors}</span>}
               </span>
             )}
@@ -107,6 +116,7 @@ export function ProductCard({
               id: String(product.id),
               title,
               price: product.price,
+              oldPrice: product.oldPrice,
               slug: product.slug ?? '',
               image: url ?? undefined,
               color: quickColor ?? undefined,

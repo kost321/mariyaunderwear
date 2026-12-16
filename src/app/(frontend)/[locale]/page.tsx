@@ -104,8 +104,8 @@ export default async function HomePage({ params }: Props) {
         careText: null as string | null,
       }))
 
-  // Newest first, but what can be ordered now goes ahead of sold-out cards
-  const newest = availableFirst(products.slice(0, 12))
+  // The 12 newest products that can be ordered now; sold-out ones only fill the places left
+  const newest = availableFirst(products).slice(0, 12)
   const withImages = products.filter((p) => getMediaUrl(p.images?.[0]?.image))
   const hero = heroItems(products, withImages)
   // "Про бренд" photo: not the one the hero shows on load. Another model first, otherwise another color.

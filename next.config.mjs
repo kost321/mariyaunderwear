@@ -1,6 +1,7 @@
 import { withPayload } from '@payloadcms/next/withPayload'
 import { withSentryConfig } from '@sentry/nextjs/config'
 import createNextIntlPlugin from 'next-intl/plugin'
+import { productRedirects } from './product-redirects.mjs'
 
 // Підключає src/i18n/request.ts (мова + словник для кожного запиту).
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
@@ -28,6 +29,11 @@ const nextConfig = {
     return [
       { source: '/uk', destination: '/ua', permanent: true },
       { source: '/uk/:path*', destination: '/ua/:path*', permanent: true },
+      // Old product addresses, with and without a language: one hop to the current page
+      ...Object.entries(productRedirects).flatMap(([from, to]) => [
+        { source: `/product/${from}`, destination: `/ua/product/${to}`, permanent: true },
+        { source: `/:lang(ua|pl|en)/product/${from}`, destination: `/:lang/product/${to}`, permanent: true },
+      ]),
     ]
   },
   images: {

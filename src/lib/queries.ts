@@ -7,6 +7,7 @@ import type { Product, Category, Material, Review } from '@/payload-types'
 import { sortByColor } from '@/lib/colors'
 import type { Locale } from '@/i18n/routing'
 import { productLocales } from '@/lib/seo'
+import { isProductInStock } from '@/lib/stock'
 
 /**
  * Data access layer. All product/category queries go through these
@@ -118,6 +119,25 @@ export const getProductBySlug = cache(async (slug: string, locale: Locale): Prom
 
   return result.docs[0] ?? null
 })
+
+/**
+ * For the address of a switched-off colour: the slug of another active colour of the same model,
+ * one that is in stock if possible. null: no such product, no model, or no active colours left.
+ */
+export async function getReplacementSlug(slug: string, locale: Locale): Promise<string | null> {
+  const payload = await getPayload()
+  const { docs } = await payload.find({
+    collection: 'products',
+    where: { slug: { equals: slug }, active: { not_equals: true } },
+    limit: 1,
+    depth: 0,
+  })
+  const model = docs[0]?.model
+  if (!model) return null
+
+  const colors = await getColorVariants(typeof model === 'object' ? model.id : model, locale)
+  return (colors.find((p) => isProductInStock(p.sizes)) ?? colors[0])?.slug ?? null
+}
 
 /** Languages the product is translated into (lib/seo productLocales): for canonical and hreflang. */
 export const getProductLocales = cache(async (slug: string): Promise<Locale[]> => {

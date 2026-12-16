@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { routing, ogLocales, localePath, type Locale } from '@/i18n/routing'
 import { alternates } from '@/lib/seo'
 import {
   getProductBySlug,
   getProductLocales,
+  getReplacementSlug,
   getAllProductSlugs,
   getColorVariants,
   getProductReviews,
@@ -108,8 +109,13 @@ export default async function ProductPage({ params }: Params) {
   const tReviews = await getTranslations({ locale, namespace: 'Reviews' })
   const product = await getProductBySlug(slug, locale)
 
-  // If the product does not exist or is inactive, return 404.
-  if (!product) notFound()
+  // A switched-off colour leads to another colour of the model (307: the colour may be switched on again).
+  // Anything else that is missing or inactive is a 404.
+  if (!product) {
+    const replacement = await getReplacementSlug(slug, locale)
+    if (replacement) redirect(`${localePath(locale)}/product/${replacement}`)
+    notFound()
+  }
 
   // Other color variants of the same model (each one is a separate card).
   // product.model arrives as an object (depth: 2) or a number; take the id.

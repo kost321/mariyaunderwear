@@ -35,9 +35,9 @@ function toPhoto(product: Product): Photo | null {
 const modelId = (p: Product) => (typeof p.model === 'object' && p.model !== null ? p.model.id : p.model)
 
 /**
- * Hero: the newest product with a photo, plus every other color of its model (each color card is a
- * separate product linked by `model`). Swatches follow the site-wide colour order (lib/colors); the newest
- * is marked `lead`, so its photo is the one shown on load.
+ * Hero: the newest product in stock with a photo (`withImages` comes in that order), plus every other color of
+ * its model, sold-out ones too (each color card is a separate product linked by `model`). Swatches follow the
+ * site-wide colour order (lib/colors); the newest is marked `lead`, so its photo is the one shown on load.
  * Colors without a photo are listed too, so the hero shows as many swatches as the catalog has colors;
  * their swatch opens the product page instead of switching the photo.
  */
@@ -104,9 +104,11 @@ export default async function HomePage({ params }: Props) {
         careText: null as string | null,
       }))
 
-  // The 12 newest products that can be ordered now; sold-out ones only fill the places left
-  const newest = availableFirst(products).slice(0, 12)
-  const withImages = products.filter((p) => getMediaUrl(p.images?.[0]?.image))
+  // Newest first, but everything that can be ordered now goes ahead of sold-out products: "Новинки" and the hero
+  // show a sold-out one only when there is nothing else
+  const available = availableFirst(products)
+  const newest = available.slice(0, 12)
+  const withImages = available.filter((p) => getMediaUrl(p.images?.[0]?.image))
   const hero = heroItems(products, withImages)
   // "Про бренд" photo: not the one the hero shows on load. Another model first, otherwise another color.
   // Swap for a dedicated brand photo when there is one.

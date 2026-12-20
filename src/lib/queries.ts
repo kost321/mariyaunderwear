@@ -40,6 +40,18 @@ const getRunningPromotions = cache(async (): Promise<Promotion[]> => {
   }
 })
 
+/**
+ * A product for the storefront: the price with the promotions applied (lib/pricing), without the fields only the
+ * admin may see. The local API ignores field access, so the wholesale price comes back too, and these products are
+ * passed to client components, whose props are written into the page HTML. Every product this file returns to a
+ * page goes through here.
+ */
+function toShopProduct(product: Product, promotions: Promotion[]): ShopProduct {
+  const shown: Product = { ...product }
+  delete shown.wholesalePrice
+  return withDiscount(shown, promotions)
+}
+
 /** Get the list of active products (for the catalog). */
 export async function getProducts(options: {
   locale: Locale
@@ -108,7 +120,7 @@ export async function getProducts(options: {
   // Every product (including every color of a model) is shown in the catalog
   // as a separate tile. The color link only works on the product page
   // through the switcher (getColorVariants).
-  const products = result.docs.map((p) => withDiscount(p, promotions))
+  const products = result.docs.map((p) => toShopProduct(p, promotions))
   return options.discounted ? products.filter((p) => p.oldPrice).slice(0, limit) : products
 }
 
@@ -161,11 +173,11 @@ export const getProductBySlug = cache(async (slug: string, locale: Locale): Prom
   const product = result.docs[0]
   if (!product) return null
   const promotions = await getRunningPromotions()
-  return withDiscount(
+  return toShopProduct(
     {
       ...product,
       // The «Схожі товари» cards show prices too
-      relatedProducts: product.relatedProducts?.map((r) => (typeof r === 'object' ? withDiscount(r, promotions) : r)),
+      relatedProducts: product.relatedProducts?.map((r) => (typeof r === 'object' ? toShopProduct(r, promotions) : r)),
     },
     promotions,
   )
@@ -233,7 +245,7 @@ export async function getColorVariants(
   })
 
   const promotions = await getRunningPromotions()
-  return sortByColor(result.docs.map((p) => withDiscount(p, promotions)), (p) => p.colorName)
+  return sortByColor(result.docs.map((p) => toShopProduct(p, promotions)), (p) => p.colorName)
 }
 
 /** Get all categories (for the menu/filter). */

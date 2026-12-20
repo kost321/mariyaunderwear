@@ -147,6 +147,10 @@
   "Product": {
     "noPhoto": "brak zdjęcia",
     "outOfStock": "Brak w magazynie",
+    "discontinued": "Wycofany ze sprzedaży",
+    "discontinuedText": "Ten produkt nie jest już sprzedawany. Zdjęcia i opis zostawiliśmy dla informacji.",
+    "otherColors": "Ten model jest dostępny w innych kolorach",
+    "toCatalog": "Przejdź do katalogu",
     "photoOfZoom": "Zdjęcie {n} z {total}, powiększ",
     "photo": "Zdjęcie {n}",
     "added": "Dodano ✓",

@@ -5,6 +5,7 @@ import { ogLocales, localePath, type Locale } from '@/i18n/routing'
 import { alternates } from '@/lib/seo'
 import {
   getProductBySlug,
+  getDiscontinuedProduct,
   getProductLocales,
   getReplacementSlug,
   getColorVariants,
@@ -57,7 +58,8 @@ function truncate(text: string, max: number): string {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { locale, slug } = await params
   const t = await getTranslations({ locale, namespace: 'ProductPage' })
-  const [product, translated] = await Promise.all([getProductBySlug(slug, locale), getProductLocales(slug)])
+  const [active, translated] = await Promise.all([getProductBySlug(slug, locale), getProductLocales(slug)])
+  const product = active ?? (await getDiscontinuedProduct(slug, locale))
   if (!product) return { title: t('notFound') }
 
   const ogImage = getMediaUrl(product.images?.[0]?.image)
@@ -69,8 +71,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title: title.length + TITLE_SUFFIX.length <= TITLE_MAX ? title : { absolute: title },
     description,
-    // Untranslated PL/EN page = the Ukrainian one: canonical to /ua (lib/seo)
-    alternates: alternates(locale, `/product/${slug}`, translated),
+    // «Знято з продажу» opens by its link only: Google should not send shoppers to what they cannot buy
+    ...(active
+      ? // Untranslated PL/EN page = the Ukrainian one: canonical to /ua (lib/seo)
+        { alternates: alternates(locale, `/product/${slug}`, translated) }
+      : { robots: { index: false, follow: true } }),
     openGraph: {
       title,
       description,
@@ -88,10 +93,13 @@ export default async function ProductPage({ params }: Params) {
   const t = await getTranslations({ locale, namespace: 'ProductPage' })
   const common = await getTranslations({ locale, namespace: 'Common' })
   const tReviews = await getTranslations({ locale, namespace: 'Reviews' })
-  const product = await getProductBySlug(slug, locale)
+  // An inactive product opens by its link as «Знято з продажу» (getDiscontinuedProduct), unless its page is
+  // switched off in the admin (a product being prepared)
+  const product = (await getProductBySlug(slug, locale)) ?? (await getDiscontinuedProduct(slug, locale))
+  const discontinued = product?.active !== true
 
-  // A switched-off colour leads to another colour of the model (307: the colour may be switched on again).
-  // Anything else that is missing or inactive is a 404.
+  // A switched-off page of a colour leads to another colour of the model (307: it may be switched on again).
+  // Anything else that is missing is a 404.
   if (!product) {
     const replacement = await getReplacementSlug(slug, locale)
     if (replacement) redirect(`${localePath(locale)}/product/${replacement}`)
@@ -112,9 +120,9 @@ export default async function ProductPage({ params }: Params) {
   const siteRatings = reviews.filter((r) => r.source === 'site' && typeof r.rating === 'number')
 
   // relatedProducts: products hand-picked in the admin (relationship, hasMany).
-  // With depth: 2 Payload returns them as full objects, not just ids.
+  // With depth: 2 Payload returns them as full objects, not just ids. Only the ones on sale.
   const relatedProducts = (product.relatedProducts ?? []).filter(
-    (item): item is ShopProduct => typeof item === 'object' && item !== null,
+    (item): item is ShopProduct => typeof item === 'object' && item !== null && item.active === true,
   )
 
   // Breadcrumbs for search results: Головна › category › product
@@ -183,8 +191,9 @@ export default async function ProductPage({ params }: Params) {
 
   return (
     <article>
-      <JsonLd data={jsonLd} />
-      <JsonLd data={breadcrumbsLd(breadcrumbs, locale)} />
+      {/* Not in Google (noindex), and an Offer without a price is invalid */}
+      {!discontinued && <JsonLd data={jsonLd} />}
+      {!discontinued && <JsonLd data={breadcrumbsLd(breadcrumbs, locale)} />}
       <Breadcrumbs
         items={[
           { name: common('home'), href: '/' },
@@ -195,6 +204,7 @@ export default async function ProductPage({ params }: Params) {
       <div className="mt-4 lg:mt-6">
         <ProductDetails
           product={product}
+          discontinued={discontinued}
           colorVariants={colorVariants}
           facts={facts}
           rating={reviewSummary.average ? { average: reviewSummary.average, count: reviews.length } : undefined}
@@ -218,13 +228,17 @@ export default async function ProductPage({ params }: Params) {
         />
       </div>
 
-      <ProductReviews
-        reviews={reviews.map((r) =>
-          toReviewView(r, getMediaUrl, { locale, screenshotAlt: (author) => tReviews('screenshotAlt', { author }) }),
-        )}
-        summary={reviewSummary}
-        productId={product.id}
-      />
+      {/* A product no longer sold takes no new reviews (api/review), so its section shows only the existing ones */}
+      {(!discontinued || reviews.length > 0) && (
+        <ProductReviews
+          reviews={reviews.map((r) =>
+            toReviewView(r, getMediaUrl, { locale, screenshotAlt: (author) => tReviews('screenshotAlt', { author }) }),
+          )}
+          summary={reviewSummary}
+          productId={product.id}
+          canWrite={!discontinued}
+        />
+      )}
 
       {/* "Frequently bought together": products hand-picked in the admin */}
       {relatedProducts.length > 0 && (

@@ -147,6 +147,10 @@
   "Product": {
     "noPhoto": "no photo",
     "outOfStock": "Out of stock",
+    "discontinued": "No longer sold",
+    "discontinuedText": "This item is no longer sold. We kept the photos and description for reference.",
+    "otherColors": "This model comes in other colors",
+    "toCatalog": "Go to the catalog",
     "photoOfZoom": "Photo {n} of {total}, zoom in",
     "photo": "Photo {n}",
     "added": "Added ✓",

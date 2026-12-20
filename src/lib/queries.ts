@@ -184,6 +184,40 @@ export const getProductBySlug = cache(async (slug: string, locale: Locale): Prom
 })
 
 /**
+ * An inactive product whose page still opens by its link, as «Знято з продажу» (Products `showWhenInactive`):
+ * no price, no buying, not in the catalog, search or sitemap. null: no such product, an active one
+ * (getProductBySlug), or one whose page is switched off.
+ */
+export const getDiscontinuedProduct = cache(async (slug: string, locale: Locale): Promise<ShopProduct | null> => {
+  const payload = await getPayload()
+  const result = await payload.find({
+    collection: 'products',
+    where: {
+      slug: { equals: slug },
+      active: { not_equals: true },
+      // Rows saved before the field existed have it empty: shown, like the default
+      showWhenInactive: { not_equals: false },
+    },
+    limit: 1,
+    depth: 2,
+    locale,
+    fallbackLocale: FALLBACK_LOCALE,
+  })
+
+  const product = result.docs[0]
+  if (!product) return null
+  const promotions = await getRunningPromotions()
+  return toShopProduct(
+    {
+      ...product,
+      relatedProducts: product.relatedProducts?.map((r) => (typeof r === 'object' ? toShopProduct(r, promotions) : r)),
+    },
+    // Its own price is not shown, so no discount either
+    [],
+  )
+})
+
+/**
  * For the address of a switched-off colour: the slug of another active colour of the same model,
  * one that is in stock if possible. null: no such product, no model, or no active colours left.
  */

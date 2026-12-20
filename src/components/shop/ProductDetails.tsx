@@ -224,12 +224,18 @@ function BuyInfo({ facts }: { facts?: ProductFacts }) {
 
 export function ProductDetails({
   product,
+  discontinued = false,
   colorVariants = [],
   facts,
   description,
   rating,
 }: {
   product: ShopProduct
+  /**
+   * An inactive product opened by its link (getDiscontinuedProduct): «Знято з продажу» in place of the price,
+   * no sizes, buttons or buy bar; the colours of the model that are on sale lead on.
+   */
+  discontinued?: boolean
   /** Other color cards of the same model (linked by the model field). */
   colorVariants?: ShopProduct[]
   /** One-line composition and care for the block under the buy button (lib/productText, computed on the server) */
@@ -249,8 +255,9 @@ export function ProductDetails({
   const colors = sortByColor(product.colors ?? [], (c) => c.name)
   const materials = productMaterials(product)
 
-  // Show the switcher links only if the model has at least 2 color cards.
-  const showVariantSwitch = colorVariants.length > 1
+  // Show the switcher links only if the model has at least 2 color cards. A discontinued product is not among
+  // them (active ones only), so any colour on sale is worth showing.
+  const showVariantSwitch = colorVariants.length > (discontinued ? 0 : 1)
 
   const [activeImage, setActiveImage] = useState(0)
   // A size without a positive stock (0 or empty) is sold out and crossed out (lib/stock).
@@ -435,12 +442,19 @@ export function ProductDetails({
             <span className="underline-offset-2 hover:underline">{t('reviewsCount', { count: rating.count })}</span>
           </a>
         )}
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 lg:mt-4">
-          <p className="text-2xl text-ink">
-            <Price price={product.price} oldPrice={product.oldPrice} oldClassName="ml-1 text-lg" />
-          </p>
-          {product.discountPercent && <DiscountBadge percent={product.discountPercent} />}
-        </div>
+        {discontinued ? (
+          <>
+            <p className="mt-3 inline-flex rounded-full bg-cream px-4 py-1.5 text-sm text-ink lg:mt-4">{t('discontinued')}</p>
+            <p className="mt-3 text-sm leading-6 text-brown">{t('discontinuedText')}</p>
+          </>
+        ) : (
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 lg:mt-4">
+            <p className="text-2xl text-ink">
+              <Price price={product.price} oldPrice={product.oldPrice} oldClassName="ml-1 text-lg" />
+            </p>
+            {product.discountPercent && <DiscountBadge percent={product.discountPercent} />}
+          </div>
+        )}
         {product.sku && <p className="mt-4 text-xs text-brown">{t('sku', { sku: product.sku })}</p>}
         {/* The composition right by the price: the name says «шовк Армані», shoppers want to know what it is */}
         {facts?.composition && (
@@ -464,8 +478,9 @@ export function ProductDetails({
         {showVariantSwitch && (
           <div className="mt-8">
             <p className={label}>
-              {t('color')}
-              {product.colorName ? `: ${colorLabel(product.colorName)}` : ''}
+              {discontinued
+                ? t('otherColors')
+                : `${t('color')}${product.colorName ? `: ${colorLabel(product.colorName)}` : ''}`}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {colorVariants.map((v) => {
@@ -487,7 +502,7 @@ export function ProductDetails({
         )}
 
         {/* Colors: selection inside a single card (model not split into variants) */}
-        {!showVariantSwitch && colors.length > 0 && (
+        {!discontinued && !showVariantSwitch && colors.length > 0 && (
           <div className="mt-8">
             <p className={label}>
               {t('color')}
@@ -510,8 +525,17 @@ export function ProductDetails({
           </div>
         )}
 
+        {discontinued && (
+          <Link
+            href="/catalog"
+            className="mt-8 flex h-11 w-full items-center justify-center rounded-card border border-brown/40 text-sm text-brown transition-colors hover:border-ink hover:text-ink lg:h-10"
+          >
+            {t('toCatalog')}
+          </Link>
+        )}
+
         {/* Sizes */}
-        {sizes.length > 0 && (
+        {!discontinued && sizes.length > 0 && (
           <div
             ref={sizesBlock}
             className={cn(
@@ -570,18 +594,20 @@ export function ProductDetails({
           </div>
         )}
 
-        <div className="mt-3">
-          <SizeChart html={product.sizeChartHtml} selected={size} />
-        </div>
+        {!discontinued && (
+          <div className="mt-3">
+            <SizeChart html={product.sizeChartHtml} selected={size} />
+          </div>
+        )}
 
         {/* Quantity only when something can be ordered (quick order: see below) */}
-        {!allSoldOut && (
+        {!discontinued && !allSoldOut && (
           <div className="mt-5 flex items-center justify-between">
             <p className={label}>{t('quantity')}</p>
             <QuantityStepper value={quantity} onChange={setQuantity} max={maxQuantity} />
           </div>
         )}
-        {!allSoldOut && inCart > 0 && (
+        {!discontinued && !allSoldOut && inCart > 0 && (
           <p className="mt-2 text-right text-[13px] text-brown">
             {cartHasAll
               ? t('inCartAll', { count: inCart })
@@ -591,7 +617,7 @@ export function ProductDetails({
           </p>
         )}
 
-        {allSoldOut ? (
+        {discontinued ? null : allSoldOut ? (
           <>
             {/* Sold out: the disabled button stays in the panel on every screen (no sticky bar), with a way out */}
             {addButton('mt-6')}
@@ -634,13 +660,13 @@ export function ProductDetails({
           {added ? t('addedStatus') : ''}
         </p>
 
-        <BuyInfo facts={facts} />
+        {!discontinued && <BuyInfo facts={facts} />}
       </div>
 
       {description && <div className="mt-12 lg:col-start-1 lg:row-start-2 lg:mt-20">{description}</div>}
 
       {/* data-sticky-buy: the layout adds bottom padding to <body> so the bar does not cover the footer */}
-      {!allSoldOut && (
+      {!discontinued && !allSoldOut && (
         <div
           data-sticky-buy
           className="fixed inset-x-0 bottom-0 z-30 border-t border-brown/10 bg-white/95 px-[var(--gutter)] pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden"

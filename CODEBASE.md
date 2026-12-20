@@ -39,8 +39,8 @@ Generated file with TypeScript types for all collections.
 
 A collection is a database table + access rules + admin fields.
 
-- **`Products.ts`**: store products. Key fields: `title`, `slug` (auto-generated with transliteration), `sku`, `price`, `wholesalePrice` (admin-only), `active`, `category`, `materials`, `model`, `images`, `sizes[]` (`size`, `stock`), `colors`, `description`, `descriptionHtml`, `careHtml`, `sizeChartHtml`, `relatedProducts`.
-  `active: false` hides the product from the site.
+- **`Products.ts`**: store products. Key fields: `title`, `slug` (auto-generated with transliteration), `sku`, `price`, `wholesalePrice` (admin-only), `active`, `showWhenInactive`, `category`, `materials`, `model`, `images`, `sizes[]` (`size`, `stock`), `colors`, `description`, `descriptionHtml`, `careHtml`, `sizeChartHtml`, `relatedProducts`.
+  `active: false` hides the product from the catalog, search and sitemap; its page still opens by its link as «Знято з продажу» (no price, no buying, noindex) unless `showWhenInactive` is unticked (a product being prepared). Guests read only active products through the REST API; the storefront uses the local API (`lib/queries`), which strips `wholesalePrice` before products reach client components (`toShopProduct`).
 - **`ProductModels.ts`**: a model groups several color cards of one product, which powers the color switcher on the product page.
 - **`Categories.ts`**: product categories (`title`, `slug`, `image`).
 - **`Materials.ts`**: fabric reference list (`title`, `slug`, `showOnHome`, `sortOrder`, `image`, `careText`: care advice shown over the home page card on hover, under it on touch screens). Products link to it (`materials`, hasMany); powers the material line on the product page, the catalog "Матеріал" filter and the fabric block on the home page. The Torgsoft import creates missing materials from the "Матеріал" column.

@@ -15,6 +15,7 @@ import * as migration_20261121_120000_reviews from './20261121_120000_reviews';
 import * as migration_20261128_120000_localization from './20261128_120000_localization';
 import * as migration_20261201_120000_stock_requests from './20261201_120000_stock_requests';
 import * as migration_20261216_120000_promotions from './20261216_120000_promotions';
+import * as migration_20261220_120000_products_show_when_inactive from './20261220_120000_products_show_when_inactive';
 
 export const migrations = [
   {
@@ -101,5 +102,10 @@ export const migrations = [
     up: migration_20261216_120000_promotions.up,
     down: migration_20261216_120000_promotions.down,
     name: '20261216_120000_promotions',
+  },
+  {
+    up: migration_20261220_120000_products_show_when_inactive.up,
+    down: migration_20261220_120000_products_show_when_inactive.down,
+    name: '20261220_120000_products_show_when_inactive',
   },
 ];

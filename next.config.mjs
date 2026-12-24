@@ -17,10 +17,16 @@ const isProductionSite = (() => {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Staging and local dev: every response says noindex, in case a link to them is found despite robots.txt.
+  // Every response: no framing by other sites (clickjacking), only the domain in the referrer of outgoing links
+  // (the order page asks for no referrer at all in its own metadata).
+  // Staging and local dev also say noindex, in case a link to them is found despite robots.txt.
   async headers() {
-    if (isProductionSite) return []
-    return [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }]
+    const headers = [
+      { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+    ]
+    if (!isProductionSite) headers.push({ key: 'X-Robots-Tag', value: 'noindex, nofollow' })
+    return [{ source: '/:path*', headers }]
   },
   // Allowed next/image domains, redirects, headers, etc. are configured here.
   // Ukrainian lives at /ua (language code uk). If someone types /uk/… out of

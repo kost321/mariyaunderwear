@@ -90,7 +90,7 @@ The public part of the site, one branch per language (see "Multilingual site" ab
 - **`api/review/route.ts`**: review endpoint for the product page form: validates, rate-limits by IP, drops bots through a hidden `website` field, saves the review as `pending` and emails the owner a link to it in the admin (in Ukrainian; errors in the visitor's language). Reviews are stored as written, not translated; the fit answer is a key (`small`/`fits`/`large`) shown as `Reviews.fit.*`.
 - **`contacts`, `cooperation`, `delivery`, `oferta`, `privacy`**: info pages. The offer, the privacy policy and the delivery terms are Ukrainian only (the binding edition): on /pl and /en their titles are translated and a note says the text is in Ukrainian.
 - **`not-found.tsx`, `[...rest]/page.tsx`, `error.tsx`**: localized 404 and error screens.
-- **`src/app/robots.ts`, `src/app/sitemap.ts`**: `robots.txt` and `sitemap.xml` (every page in every language with hreflang). Outside production (`lib/siteEnv.ts`: staging, local dev) `robots.txt` is `Disallow: /` and every response carries `X-Robots-Tag: noindex` (`next.config.mjs`).
+- **`src/app/robots.ts`, `src/app/sitemap.ts`**: `robots.txt` and `sitemap.xml` (every page in every language with hreflang). Outside production (`lib/siteEnv.ts`: staging, local dev) `robots.txt` is `Disallow: /` and every response carries `X-Robots-Tag: noindex` (`next.config.mjs`). Everywhere, responses also carry `X-Frame-Options: SAMEORIGIN` and `Referrer-Policy: strict-origin-when-cross-origin` (same file).
 
 ## Payload `src/app/(payload)/`
 

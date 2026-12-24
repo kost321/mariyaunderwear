@@ -256,20 +256,6 @@ export async function getDeliveryPaymentHtml(): Promise<string | null> {
   }
 }
 
-/** Slugs of all active products, for generateStaticParams (SSG/SEO). */
-export async function getAllProductSlugs(): Promise<string[]> {
-  const payload = await getPayload()
-
-  const result = await payload.find({
-    collection: 'products',
-    where: { active: { equals: true } },
-    limit: 1000,
-    depth: 0,
-  })
-
-  return result.docs.map((doc) => doc.slug).filter(Boolean) as string[]
-}
-
 /**
  * Published reviews of a product and all its colour cards (one model = one set of reviews), newest first.
  */

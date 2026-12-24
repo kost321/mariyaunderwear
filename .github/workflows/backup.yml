@@ -1,7 +1,10 @@
 name: Backup
 
-# Dumps the Railway database every night, encrypts it and stores it as an artifact for 30 days.
-# Required repository secrets: DATABASE_PUBLIC_URL and BACKUP_PASSPHRASE.
+# Every night: dumps the Railway database, encrypts it and stores it in Cloudflare R2 (db/, kept 90 days
+# by a bucket lifecycle rule) and as a GitHub artifact (30 days); copies new production photos from
+# Cloudinary to R2 (photos/, never deleted).
+# Required repository secrets: DATABASE_PUBLIC_URL, BACKUP_PASSPHRASE, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
+# R2_SECRET_ACCESS_KEY, R2_BUCKET, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET.
 # Restore: docs/BACKUP.md
 on:
   schedule:
@@ -10,6 +13,17 @@ on:
 
 permissions:
   contents: read
+
+# AWS CLI talks to R2 through its S3 API. Recent CLI versions add checksums by default; asking for them
+# only when the operation needs one keeps R2 compatible.
+env:
+  AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  AWS_DEFAULT_REGION: auto
+  AWS_ENDPOINT_URL: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+  AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+  AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
 
 jobs:
   backup:
@@ -52,6 +66,14 @@ jobs:
           rm backup/db.dump
           ls -lh backup
 
+      - name: Upload to R2
+        run: |
+          set -euo pipefail
+          file=$(ls backup/*.gpg)
+          aws s3 cp "$file" "s3://$R2_BUCKET/db/$(basename "$file")" --no-progress
+          # Confirm the object is there and has the right size.
+          aws s3 ls "s3://$R2_BUCKET/db/$(basename "$file")"
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -59,3 +81,32 @@ jobs:
           path: backup/*.gpg
           retention-days: 30
           if-no-files-found: error
+
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/backup-photos.py
+          sparse-checkout-cone-mode: false
+
+      - name: Download new photos from Cloudinary
+        env:
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p photos
+          aws s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix photos/ \
+            --query 'Contents[].Key' --output text > existing.txt
+          python3 -I scripts/backup-photos.py --existing existing.txt --out photos
+
+      - name: Upload to R2
+        run: |
+          set -euo pipefail
+          if [ -n "$(ls -A photos)" ]; then
+            aws s3 cp photos "s3://$R2_BUCKET/photos/" --recursive --no-progress --only-show-errors
+          fi
+          echo "Photos in R2: $(aws s3 ls "s3://$R2_BUCKET/photos/" --recursive | wc -l)"

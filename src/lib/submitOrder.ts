@@ -1,4 +1,4 @@
-import type { CartItem, CheckoutForm } from '@/types/shop'
+import type { CartItem, CartPrices, CheckoutForm } from '@/types/shop'
 
 /**
  * Sending an order to /api/order from the checkout and the quick order, with the same safety net:
@@ -6,7 +6,9 @@ import type { CartItem, CheckoutForm } from '@/types/shop'
  *  - the same `orderKey` on every retry, so an order whose answer was lost is returned, not repeated
  *    (api/order, lib/idempotency);
  *  - errors as text for the customer: no connection, a server failure, or the server's own message
- *    (out of stock, too many tries), which api/order writes in `locale`.
+ *    (out of stock, too many tries), which api/order writes in `locale`;
+ *  - a price that went up since the product was added: PricesChangedError with the current prices, so the
+ *    customer sees the new total before ordering again.
  */
 const ORDER_TIMEOUT_MS = 30_000
 
@@ -20,6 +22,16 @@ export const newOrderKey = () =>
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
 
 export type PlacedOrder = { orderId: number; token?: string }
+
+/** The order was not placed: some prices are higher now. The message can be shown as is. */
+export class PricesChangedError extends Error {
+  constructor(
+    message: string,
+    public prices: CartPrices,
+  ) {
+    super(message)
+  }
+}
 
 /** Resolves with the order; rejects with an Error whose message can be shown as is. */
 export async function submitOrder(
@@ -41,6 +53,7 @@ export async function submitOrder(
       throw new Error(errors.network)
     }
     const data = await res.json().catch(() => null)
+    if (res.status === 409 && data?.error && data.prices) throw new PricesChangedError(data.error, data.prices)
     if (!res.ok || !data?.orderId) {
       throw new Error((res.status === 400 || res.status === 429) && data?.error ? data.error : errors.server)
     }

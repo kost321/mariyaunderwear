@@ -31,9 +31,10 @@ export const Products: CollectionConfig = {
     plural: 'Товари',
   },
   access: {
-    // Public read is allowed, but frontend queries additionally
-    // filter by active=true.
-    read: () => true,
+    // Guests read active products only: the public /api/products listed inactive ones too, including products
+    // still being prepared. The storefront reads through the local API (lib/queries), which skips this, so a
+    // «Знято з продажу» page still opens by its link.
+    read: ({ req }) => (req.user ? true : { active: { equals: true } }),
     create: ({ req }) => Boolean(req.user),
     update: ({ req }) => Boolean(req.user),
     delete: ({ req }) => Boolean(req.user),
@@ -84,6 +85,20 @@ export const Products: CollectionConfig = {
       defaultValue: true,
       admin: {
         position: 'sidebar',
+      },
+    },
+    {
+      // An inactive product (sold, not coming back) still opens by its link as «Знято з продажу»: photos and
+      // description, no price, no buying (product/[slug]/page.tsx). Unticked: a product being prepared, its link is a 404.
+      name: 'showWhenInactive',
+      label: 'Показувати сторінку за посиланням',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: {
+        position: 'sidebar',
+        condition: (data) => !data?.active,
+        description:
+          'Для неактивного товару: сторінка відкривається за прямим посиланням з позначкою «Знято з продажу», без ціни й кнопок покупки. У каталозі, пошуку та Google її немає. Зніміть галочку для товару, який ще готуєте: тоді посилання не відкриється.',
       },
     },
     {

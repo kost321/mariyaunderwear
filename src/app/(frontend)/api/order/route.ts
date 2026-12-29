@@ -3,8 +3,10 @@ import { Resend } from 'resend'
 import { getPayload } from '@/lib/payload'
 import { sendSms, smsText } from '@/lib/turbosms'
 import { sendTelegram, telegramText } from '@/lib/telegram'
-import type { CartItem, CheckoutForm } from '@/types/shop'
+import type { CartItem, CartPrices, CheckoutForm } from '@/types/shop'
 import { isSizeAvailable } from '@/lib/stock'
+import { withDiscount } from '@/lib/pricing'
+import { findRunningPromotions } from '@/lib/promotions'
 import { esc, notifyRecipients, str } from '@/lib/mail'
 import { createRateLimiter } from '@/lib/rateLimit'
 import { createIdempotencyCache, idempotencyKey } from '@/lib/idempotency'
@@ -138,7 +140,7 @@ async function placeOrder(body: OrderBody): Promise<NextResponse> {
   }
   // Ukrainian values (the default locale) for the order; the same products in every language for
   // the colour mapping and the customer's own titles
-  const [found, localized] = await Promise.all([
+  const [found, localized, promotions] = await Promise.all([
     payload.find({
       collection: 'products',
       where: { id: { in: ids }, active: { equals: true } },
@@ -155,8 +157,9 @@ async function placeOrder(body: OrderBody): Promise<NextResponse> {
       pagination: false,
       select: { title: true, colorName: true },
     }),
+    findRunningPromotions(payload),
   ])
-  const productsById = new Map(found.docs.map((p) => [p.id, p]))
+  const productsById = new Map(found.docs.map((p) => [p.id, withDiscount(p, promotions)]))
   const localizedById = new Map(localized.docs.map((p) => [p.id, p as unknown as LocalizedFields]))
 
   // How many units of each size are already in the order (one product can
@@ -213,6 +216,7 @@ async function placeOrder(body: OrderBody): Promise<NextResponse> {
       productId: String(product.id),
       title: ukTitle,
       price: product.price,
+      oldPrice: product.oldPrice,
       slug: product.slug ?? '',
       size: raw.size,
       color,
@@ -220,6 +224,15 @@ async function placeOrder(body: OrderBody): Promise<NextResponse> {
     })
     customerTitles.push(title)
     customerColors.push(raw.color)
+  }
+
+  // A price went up while the product was in the cart (a promotion ended): never charge more than the shopper
+  // saw. They get the new prices, see the new total and send the order again. A lower price just applies.
+  if (rawItems.some((raw, i) => typeof raw.price === 'number' && items[i].price > raw.price)) {
+    const prices: CartPrices = Object.fromEntries(
+      items.map((item) => [item.productId, { price: item.price, oldPrice: item.oldPrice }]),
+    )
+    return NextResponse.json({ error: t('pricesChanged'), prices }, { status: 409 })
   }
 
   const totalPrice = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
@@ -239,6 +252,7 @@ async function placeOrder(body: OrderBody): Promise<NextResponse> {
         product: Number(item.productId),
         titleSnapshot: item.title,
         priceSnapshot: item.price,
+        regularPriceSnapshot: item.oldPrice,
         size: item.size,
         color: item.color,
         quantity: item.quantity,

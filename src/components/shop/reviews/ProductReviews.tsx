@@ -15,10 +15,13 @@ export function ProductReviews({
   reviews,
   summary,
   productId,
+  canWrite = true,
 }: {
   reviews: ReviewView[]
   summary: ReviewSummary
   productId: number
+  /** false on a «Знято з продажу» page: api/review takes reviews of active products only */
+  canWrite?: boolean
 }) {
   const t = useTranslations('Reviews')
   const locale = useLocale()
@@ -54,7 +57,7 @@ export function ProductReviews({
             </div>
           )}
         </div>
-        {!formOpen && (
+        {canWrite && !formOpen && (
           <button
             type="button"
             onClick={() => setFormOpen(true)}

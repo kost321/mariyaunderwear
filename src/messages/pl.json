@@ -19,7 +19,10 @@
     "prev": "Wstecz",
     "next": "Dalej",
     "skipToContent": "Przejdź do treści",
-    "perItem": "{price} za szt."
+    "perItem": "{price} za szt.",
+    "regularPrice": "Cena regularna",
+    "salePrice": "Cena promocyjna",
+    "discount": "Rabat {percent}%"
   },
   "Totals": {
     "subtotal": "Suma",
@@ -144,6 +147,10 @@
   "Product": {
     "noPhoto": "brak zdjęcia",
     "outOfStock": "Brak w magazynie",
+    "discontinued": "Wycofany ze sprzedaży",
+    "discontinuedText": "Ten produkt nie jest już sprzedawany. Zdjęcia i opis zostawiliśmy dla informacji.",
+    "otherColors": "Ten model jest dostępny w innych kolorach",
+    "toCatalog": "Przejdź do katalogu",
     "photoOfZoom": "Zdjęcie {n} z {total}, powiększ",
     "photo": "Zdjęcie {n}",
     "added": "Dodano ✓",
@@ -274,15 +281,25 @@
   "Catalog": {
     "title": "Katalog",
     "description": "Katalog Mariya Underwear: damskie koszule nocne, piżamy, szlafroki i komplety do domu i do spania. Dostawa Nową Pocztą.",
-    "bestsellers": "Bestsellery",
-    "bestsellersDescription": "Bestsellery Mariya Underwear: koszule nocne, piżamy i odzież domowa wybierane najczęściej. Dostawa Nową Pocztą.",
+    "sections": {
+      "bestseller": {
+        "title": "Bestsellery",
+        "description": "Bestsellery Mariya Underwear: koszule nocne, piżamy i odzież domowa wybierane najczęściej. Dostawa Nową Pocztą.",
+        "empty": "Bestsellery wkrótce się pojawią",
+        "emptyHint": "Na razie zajrzyj do całego katalogu."
+      },
+      "sale": {
+        "title": "Promocje",
+        "description": "Promocje Mariya Underwear: koszule nocne, piżamy i odzież domowa w niższej cenie. Dostawa Nową Pocztą.",
+        "empty": "Teraz nie ma promocji",
+        "emptyHint": "Na razie zajrzyj do całego katalogu."
+      }
+    },
     "categoryDescription": "{title} od Mariya Underwear — damska odzież domowa i bielizna do spania. Dostawa Nową Pocztą na terenie Ukrainy.",
     "categories": "Kategorie",
     "all": "Wszystkie produkty",
     "count": "{count, plural, one {# produkt} few {# produkty} many {# produktów} other {# produktu}}",
     "empty": {
-      "bestsellersSoon": "Bestsellery wkrótce się pojawią",
-      "bestsellersSoonHint": "Na razie zajrzyj do całego katalogu.",
       "noFilters": "Brak produktów z takimi filtrami",
       "noFiltersHint": "Spróbuj usunąć część filtrów lub przejrzyj cały katalog.",
       "queryFilters": "Dla zapytania „{q}” z takimi filtrami nic nie ma",
@@ -432,7 +449,8 @@
     "outOfStock": "Brak w magazynie: {title}",
     "outOfStockSize": "Brak w magazynie: {title}, rozmiar {size}",
     "notEnough": "Niewystarczająca ilość: {title}, rozmiar {size} (zostało {stock} szt.)",
-    "colorUnavailable": "Kolor niedostępny: {title}, {color}"
+    "colorUnavailable": "Kolor niedostępny: {title}, {color}",
+    "pricesChanged": "Cena zmieniła się podczas składania zamówienia. Sprawdź nową kwotę i wyślij zamówienie ponownie."
   },
   "OrderEmail": {
     "subject": "Twoje zamówienie nr {id} — Mariya Underwear",

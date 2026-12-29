@@ -183,6 +183,17 @@ export const Orders: CollectionConfig = {
           required: true,
         },
         {
+          name: 'regularPriceSnapshot',
+          label: 'Ціна без знижки, ₴',
+          type: 'number',
+          admin: {
+            readOnly: true,
+            // Only on lines bought on promotion
+            condition: (_, line) => typeof line?.regularPriceSnapshot === 'number',
+            description: 'Товар куплено за акцією: це звичайна ціна на момент замовлення.',
+          },
+        },
+        {
           name: 'size',
           label: 'Розмір',
           type: 'text',

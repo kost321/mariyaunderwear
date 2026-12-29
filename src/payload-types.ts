@@ -72,6 +72,7 @@ export interface Config {
     categories: Category;
     materials: Material;
     orders: Order;
+    promotions: Promotion;
     reviews: Review;
     'stock-requests': StockRequest;
     media: Media;
@@ -88,6 +89,7 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     materials: MaterialsSelect<false> | MaterialsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    promotions: PromotionsSelect<false> | PromotionsSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     'stock-requests': StockRequestsSelect<false> | StockRequestsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -150,6 +152,10 @@ export interface Product {
    */
   slug?: string | null;
   active?: boolean | null;
+  /**
+   * Для неактивного товару: сторінка відкривається за прямим посиланням з позначкою «Знято з продажу», без ціни й кнопок покупки. У каталозі, пошуку та Google її немає. Зніміть галочку для товару, який ще готуєте: тоді посилання не відкриється.
+   */
+  showWhenInactive?: boolean | null;
   /**
    * Показувати в розділі «Бестселери» (пункт меню в шапці). Поки жоден товар не відмічено, пункт меню прихований.
    */
@@ -342,6 +348,10 @@ export interface Order {
         product: number | Product;
         titleSnapshot?: string | null;
         priceSnapshot: number;
+        /**
+         * Товар куплено за акцією: це звичайна ціна на момент замовлення.
+         */
+        regularPriceSnapshot?: number | null;
         size?: string | null;
         color?: string | null;
         quantity: number;
@@ -352,6 +362,54 @@ export interface Order {
    * Розраховується автоматично на сервері.
    */
   totalPrice?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Знижки на товари. На сайті зʼявляються стара ціна, нова ціна, позначка «−20%» і розділ «Знижки». Ціни в картках товарів не змінюються, імпорт із Торгсофт знижок не скидає. Товари, яких немає в наявності, показуються зі звичайною ціною.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promotions".
+ */
+export interface Promotion {
+  id: number;
+  /**
+   * Напр. «Зимовий розпродаж». Покупцям не показується.
+   */
+  title: string;
+  /**
+   * Зніміть позначку, щоб зупинити акцію раніше.
+   */
+  active?: boolean | null;
+  /**
+   * Ціле число від 1 до 90. Нова ціна округлюється до гривні. Якщо товар потрапляє в кілька акцій, діє найбільша знижка: вони не додаються.
+   */
+  percent: number;
+  /**
+   * Знижка починає діяти о 00:00 за Києвом.
+   */
+  startsAt: string;
+  /**
+   * Цей день ще входить в акцію. Порожньо — акція діє, поки ви її не вимкнете.
+   */
+  endsAt?: string | null;
+  appliesTo: 'selected' | 'all';
+  /**
+   * Усі товари цих категорій, і ті, які ви додасте пізніше.
+   */
+  categories?: (number | Category)[] | null;
+  /**
+   * Усі кольори моделі.
+   */
+  models?: (number | ProductModel)[] | null;
+  /**
+   * Конкретні кольори. Категорії, моделі й товари можна поєднувати.
+   */
+  products?: (number | Product)[] | null;
+  /**
+   * Ці товари лишаються без знижки цієї акції, навіть якщо входять до обраного вище.
+   */
+  excludeProducts?: (number | Product)[] | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -507,6 +565,10 @@ export interface PayloadLockedDocument {
         value: number | Order;
       } | null)
     | ({
+        relationTo: 'promotions';
+        value: number | Promotion;
+      } | null)
+    | ({
         relationTo: 'reviews';
         value: number | Review;
       } | null)
@@ -572,6 +634,7 @@ export interface ProductsSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   active?: T;
+  showWhenInactive?: T;
   bestseller?: T;
   price?: T;
   sku?: T;
@@ -664,12 +727,31 @@ export interface OrdersSelect<T extends boolean = true> {
         product?: T;
         titleSnapshot?: T;
         priceSnapshot?: T;
+        regularPriceSnapshot?: T;
         size?: T;
         color?: T;
         quantity?: T;
         id?: T;
       };
   totalPrice?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promotions_select".
+ */
+export interface PromotionsSelect<T extends boolean = true> {
+  title?: T;
+  active?: T;
+  percent?: T;
+  startsAt?: T;
+  endsAt?: T;
+  appliesTo?: T;
+  categories?: T;
+  models?: T;
+  products?: T;
+  excludeProducts?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -14,6 +14,7 @@ import { MobileMenu, type MenuCategory } from './MobileMenu'
 
 // "Головна · Бестселери · Каталог" as in the mockup, plus "Новинки" (the newest products).
 // "Бестселери" are products ticked in the admin; the link is hidden until there is at least one.
+// "Знижки" is only in the catalog (owner's decision): the menu does not change when a promotion starts or ends.
 // Used by the desktop nav and the burger menu.
 // Labels come from the Header namespace of src/messages.
 const BESTSELLERS_LINK = { href: '/catalog?bestseller=1', key: 'bestsellers' } as const

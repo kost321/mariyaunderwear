@@ -11,6 +11,8 @@ export interface CartItem {
   /** Snapshot of title and price at the time of adding */
   title: string
   price: number
+  /** Regular price while the product is on promotion */
+  oldPrice?: number
   /** URL of the first image for the cart preview */
   image?: string
   slug: string
@@ -21,6 +23,9 @@ export interface CartItem {
   /** Stock of the chosen size when it was added: caps the quantity in the cart (the order API checks it again) */
   maxQuantity?: number
 }
+
+/** productId → current price (and the regular one while on promotion): api/stock and api/order → the cart */
+export type CartPrices = Record<string, { price: number; oldPrice?: number }>
 
 /** Data the customer enters at checkout. */
 export interface CheckoutForm {

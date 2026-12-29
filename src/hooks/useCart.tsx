@@ -8,7 +8,7 @@ import {
   useMemo,
   useState,
 } from 'react'
-import type { CartItem } from '@/types/shop'
+import type { CartItem, CartPrices } from '@/types/shop'
 
 const STORAGE_KEY = 'olga-shop-cart'
 
@@ -35,6 +35,8 @@ interface CartContextValue {
   updateQuantity: (index: number, quantity: number) => void
   /** Replaces the stock snapshots with the current stock (productId → size → units) and trims the quantities */
   applyStock: (stock: Record<string, Record<string, number>>) => void
+  /** Replaces the price snapshots with the current prices (a promotion started or ended, the price changed) */
+  applyPrices: (prices: CartPrices) => void
   clear: () => void
 }
 
@@ -78,8 +80,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       )
       if (idx >= 0) {
         const next = [...prev]
-        // The newer stock snapshot wins: the shop may have restocked or sold out since the first add.
-        const merged = { ...next[idx], maxQuantity: item.maxQuantity ?? next[idx].maxQuantity }
+        // The newer snapshot of the stock and the price wins: the shop may have restocked or sold out, or a
+        // promotion may have started or ended since the first add.
+        const merged = {
+          ...next[idx],
+          price: item.price,
+          oldPrice: item.oldPrice,
+          maxQuantity: item.maxQuantity ?? next[idx].maxQuantity,
+        }
         next[idx] = { ...merged, quantity: clampQuantity(merged, next[idx].quantity + item.quantity) }
         return next
       }
@@ -114,6 +122,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     )
   }, [])
 
+  const applyPrices = useCallback((prices: CartPrices) => {
+    setItems((prev) => {
+      const changed = prev.some((item) => {
+        const now = prices[item.productId]
+        return now && (now.price !== item.price || now.oldPrice !== item.oldPrice)
+      })
+      // The same list when nothing changed: the checkout makes a new order key whenever the items change
+      if (!changed) return prev
+      return prev.map((item) => {
+        const now = prices[item.productId]
+        return now ? { ...item, price: now.price, oldPrice: now.oldPrice } : item
+      })
+    })
+  }, [])
+
   const clear = useCallback(() => setItems([]), [])
 
   const totalCount = useMemo(
@@ -136,6 +159,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     restoreItem,
     updateQuantity,
     applyStock,
+    applyPrices,
     clear,
   }
 

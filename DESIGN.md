@@ -115,6 +115,11 @@ Quiet and short. The brand is calm, so motion is feedback, not decoration.
   shows them.
 - **Payment choice is informational**: the shopper picks prepay/COD only so the manager can
   prepare; the method is agreed by phone. Don't build online payment UI.
+- **Home banner**: ready-made artwork with the sewn label, shown whole (never cropped):
+  2360×944 from 640 px up, 1062×1328 on phones. Under it only one line,
+  the page's h1 in `font-serif`, 26/36 px (owner's wording «Домашній одяг, любий тілу»): no subtitle
+  or color swatches. Only the white catalog button sits on the picture (dark would be lost on the lace
+  banner): bottom center on phones, bottom left from 640 px up. Switched only by swipe or dots.
 - **No title case.** Vercel's Web Interface Guidelines suggest Chicago Title Case; Ukrainian uses
   sentence case. Ignore that rule here.
 - Returns: only what `/delivery` and `/oferta` say; short promises elsewhere must match them.

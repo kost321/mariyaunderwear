@@ -43,8 +43,9 @@ const nextConfig = {
     ]
   },
   images: {
-    // 1600 matches the Cloudinary originals; 90 is the photo quality (default is 75), 85 is for thumbnails.
-    deviceSizes: [640, 750, 828, 1080, 1200, 1600],
+    // 1600 matches the Cloudinary originals, 2400 is for the home banner (2360px) on high-density screens;
+    // 90 is the photo quality (default is 75), 85 is for thumbnails.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1600, 2400],
     qualities: [75, 85, 90],
     remotePatterns: [
       {

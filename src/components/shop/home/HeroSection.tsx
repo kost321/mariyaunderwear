@@ -1,136 +1,116 @@
 'use client'
 
-import { useState } from 'react'
-import Image from 'next/image'
+import { useRef, useState } from 'react'
+import Image, { getImageProps } from 'next/image'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import { cn } from '@/lib/utils'
 
-/** One color of the hero product: its photo (if any), page and swatch. */
-export type HeroItem = { url?: string; alt: string; href: string; name?: string; hex?: string; lead?: boolean }
+// Ready-made artwork (the sewn label is part of the picture), so it is never cropped: each banner has its own
+// file for phones (1062x1328) and for wider screens (2360x944). Alt texts: Home.heroBanners.* in src/messages.
+const BANNERS = [
+  { key: 'flowers', phone: '/home/banner-flowers-phone.jpg', wide: '/home/banner-flowers-wide.jpg' },
+  { key: 'lace', phone: '/home/banner-lace-phone.jpg', wide: '/home/banner-lace-wide.jpg' },
+  { key: 'blue', phone: '/home/banner-blue-phone.jpg', wide: '/home/banner-blue-wide.jpg' },
+] as const
 
-// Product photos are shot on a flat #eaeaec backdrop (square 1600px): a panel of the same colour
-// makes photo and panel read as one wide banner. Keep lg:bg-[#eaeaec] on the section in sync
-// (Tailwind needs the class written out literally).
-const STUDIO_BACKDROP = 'bg-[#eaeaec]'
-
-/**
- * Text column of the banner. The page's only H1 is the full store description in a small
- * line (for search engines and readers alike); the eye gets a short phrase in large type instead of
- * four lines of caps. The color swatches switch the photo, so one picture still shows the whole range.
- */
-function HeroText({
-  items,
-  active,
-  onSelect,
-  className,
-}: {
-  items: HeroItem[]
-  active: number
-  onSelect: (i: number) => void
-  className?: string
-}) {
-  const t = useTranslations('Home')
-  const swatchCount = items.filter((i) => i.hex).length
+/** The browser downloads only the file that matches the screen width. */
+function BannerPicture({ phone, wide, alt, first }: { phone: string; wide: string; alt: string; first: boolean }) {
+  const common = { alt, quality: 90, loading: first ? ('eager' as const) : ('lazy' as const) }
+  const { props: wideProps } = getImageProps({
+    ...common,
+    src: wide,
+    width: 2360,
+    height: 944,
+    sizes: '(max-width: 1280px) 100vw, 1180px',
+  })
+  const { props: phoneProps } = getImageProps({
+    ...common,
+    src: phone,
+    width: 1062,
+    height: 1328,
+    sizes: '100vw',
+    fetchPriority: first ? 'high' : undefined,
+  })
   return (
-    <div className={className}>
-      <h1 className="text-sm text-brown lg:text-base">{t('heroH1')}</h1>
-      <p className="mt-3 font-serif text-[44px] leading-[48px] text-ink-text lg:mt-4 lg:text-[72px] lg:leading-[76px]">
-        {t('heroTitle')}
-      </p>
-      <p className="mt-5 text-base leading-6 text-brown lg:mt-6">{t('heroSubtitle')}</p>
-
-      <Link
-        href="/catalog"
-        className="mt-8 flex h-11 w-[265px] items-center justify-between rounded-card bg-ink pl-7 pr-5 text-base text-white transition-colors hover:bg-ink/90 lg:mt-10"
-      >
-        {t('toCatalog')}
-        {/* The arrow file is brown; brightness-0 + invert turns it white on the dark button */}
-        <Image src="/brand/arrow-long.svg" alt="" width={49} height={14} className="-scale-x-100 brightness-0 invert" />
-      </Link>
-
-      {swatchCount > 1 && (
-        <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="flex gap-3" role="group" aria-label={t('colors')}>
-            {items.map((item, i) =>
-              !item.hex ? null : !item.url ? (
-                // No photo to switch to yet: the swatch opens that color's page instead
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-label={item.name ?? item.alt}
-                  className="relative h-8 w-8 rounded-full border border-brown/30 transition-transform before:absolute before:-inset-1.5 before:rounded-full before:content-[''] hover:scale-110"
-                  style={{ backgroundColor: item.hex }}
-                />
-              ) : (
-                <button
-                  key={item.href}
-                  type="button"
-                  onClick={() => onSelect(i)}
-                  aria-pressed={i === active}
-                  aria-label={item.name ?? item.alt}
-                  className={cn(
-                    // 32px swatch, 44px tap target; gap-3 keeps the targets from overlapping
-                    "relative h-8 w-8 rounded-full border border-brown/30 transition-transform before:absolute before:-inset-1.5 before:rounded-full before:content-['']",
-                    i === active ? 'ring-1 ring-ink ring-offset-2' : 'hover:scale-110',
-                  )}
-                  style={{ backgroundColor: item.hex }}
-                />
-              ),
-            )}
-          </div>
-          {/* The selected colour is named here, not in a hover tooltip that floats away from the swatch */}
-          <span className="text-sm text-brown" aria-live="polite">
-            {items[active]?.name && <span className="text-ink">{items[active].name} · </span>}
-            {t('colorCount', { count: swatchCount })}
-          </span>
-        </div>
-      )}
-    </div>
+    <picture className="w-full shrink-0 snap-center overflow-hidden rounded-card">
+      <source media="(min-width: 640px)" srcSet={wideProps.srcSet} sizes={wideProps.sizes} width={2360} height={944} />
+      <img {...phoneProps} className="h-auto w-full" />
+    </picture>
   )
 }
 
 /**
- * First screen: a banner. Desktop — one wide panel in the studio backdrop colour, the text on the left and
- * the model filling the right half; phones — a regular photo on top and the text below on white.
- * The swatches switch the photo, so one picture still shows the whole range.
+ * Sits on the part of the picture the artwork leaves free: the fabric under the label on phones, the left side on
+ * wider screens (narrower on small tablets, where it would reach the label). White, because the lace banner is dark there.
  */
-export function HeroSection({ items }: { items: HeroItem[] }) {
-  // Swatches are in colour order; the photo shown on load is the lead (newest) colour
-  const [active, setActive] = useState(() => Math.max(0, items.findIndex((i) => i.lead)))
-  const current = items[active]
+function CatalogButton() {
+  const t = useTranslations('Home')
+  return (
+    <Link
+      href="/catalog"
+      className="absolute bottom-7 left-1/2 flex h-11 w-[265px] -translate-x-1/2 items-center justify-between rounded-card bg-white pl-7 pr-5 text-base text-ink shadow-[0_2px_8px_rgba(64,56,52,0.25)] transition-[background-color,transform] duration-150 ease-out hover:bg-cream active:scale-[0.97] sm:bottom-6 sm:left-6 sm:w-[220px] sm:translate-x-0 sm:pl-5 sm:pr-4 lg:bottom-10 lg:left-10 lg:w-[265px] lg:pl-7 lg:pr-5"
+    >
+      {t('toCatalog')}
+      <Image src="/brand/arrow-long.svg" alt="" width={49} height={14} className="-scale-x-100" />
+    </Link>
+  )
+}
+
+/**
+ * First screen: the banner with the catalog button on it and one line under it, the page's only H1.
+ * Banners are switched by swiping or with the dots, never on their own (DESIGN.md: no autoplaying carousels).
+ */
+export function HeroSection() {
+  const t = useTranslations('Home')
+  const track = useRef<HTMLDivElement>(null)
+  const [active, setActive] = useState(0)
+
+  const show = (i: number) => {
+    const el = track.current
+    const slide = el?.children[i] as HTMLElement | undefined
+    if (el && slide) el.scrollTo({ left: slide.offsetLeft })
+  }
 
   return (
-    <section className="flex flex-col-reverse gap-6 lg:relative lg:block lg:overflow-hidden lg:rounded-card lg:bg-[#eaeaec]">
-      <HeroText
-        items={items}
-        active={active}
-        onSelect={setActive}
-        className="lg:relative lg:z-10 lg:max-w-[50%] lg:py-20 lg:pl-16 xl:max-w-[700px]"
-      />
-      {current?.url && (
-        <Link
-          href={current.href}
-          // Desktop: both edges fade into the panel, as some photos have a backdrop a shade off #eaeaec or a light vignette
-          className={cn(
-            'relative block aspect-[4/5] overflow-hidden rounded-card',
-            STUDIO_BACKDROP,
-            'lg:absolute lg:inset-y-0 lg:right-0 lg:aspect-auto lg:w-1/2 lg:rounded-none xl:w-[58%] lg:bg-transparent lg:[mask-image:linear-gradient(to_right,transparent,black_25%,black_85%,transparent)]',
-          )}
+    <section>
+      <div className="relative">
+        <div
+          ref={track}
+          role="group"
+          aria-label={t('heroBanners.label')}
+          tabIndex={0}
+          onScroll={(e) => setActive(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+          className="relative flex snap-x snap-mandatory overflow-x-auto rounded-card [scrollbar-width:none] motion-safe:scroll-smooth [&::-webkit-scrollbar]:hidden"
         >
-          <Image
-            key={current.url}
-            src={current.url}
-            alt={current.alt}
-            fill
-            priority
-            quality={90}
-            sizes="(max-width: 1024px) 100vw, 720px"
-            // The model is centred in a square shot: cover + a top anchor makes her fill the panel height
-            className="object-cover object-[50%_20%] lg:object-[50%_10%]"
-          />
-        </Link>
-      )}
+          {BANNERS.map((b, i) => (
+            <BannerPicture key={b.key} phone={b.phone} wide={b.wide} alt={t(`heroBanners.${b.key}`)} first={i === 0} />
+          ))}
+        </div>
+        <CatalogButton />
+      </div>
+
+      {/* Phones: dots centred right under the picture (next to the h1 they would break it into two lines) */}
+      <div className="flex flex-col-reverse sm:mt-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 lg:mt-7">
+        <h1 className="text-balance text-center font-serif text-[26px] leading-8 text-ink-text sm:text-left lg:text-[36px] lg:leading-[44px]">
+          {t('heroH1')}
+        </h1>
+        {/* 44px tap targets around small dots; the negative margin lines the last dot up with the picture's edge */}
+        <div className="flex shrink-0 self-center sm:-mr-4">
+          {BANNERS.map((b, i) => (
+            <button
+              key={b.key}
+              type="button"
+              onClick={() => show(i)}
+              aria-label={t('heroBanners.show', { number: i + 1 })}
+              aria-current={i === active}
+              className="flex h-11 w-11 items-center justify-center"
+            >
+              <span className={cn('h-2.5 w-2.5 rounded-full border border-ink transition-colors', i === active && 'bg-ink')} />
+            </button>
+          ))}
+        </div>
+      </div>
     </section>
   )
 }

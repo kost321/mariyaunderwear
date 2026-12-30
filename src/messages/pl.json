@@ -104,12 +104,15 @@
     "next": "Następne zdjęcie"
   },
   "Home": {
-    "heroH1": "Damskie koszule nocne i odzież domowa",
-    "heroTitle": "Czułość na co dzień",
-    "heroSubtitle": "Wyprodukowano na Ukrainie. Rozmiary S–2XL",
+    "heroH1": "Odzież domowa, którą pokocha ciało",
+    "heroBanners": {
+      "label": "Banery",
+      "show": "Pokaż baner {number}",
+      "flowers": "Uśmiechnięta dziewczyna w różowej koszuli w kwiaty, zbliżenie tkaniny i metka Mariya Underwear",
+      "lace": "Dziewczyna w granatowej bieliźnie na cienkich ramiączkach, zbliżenie koronki i metka Mariya Underwear",
+      "blue": "Dziewczyna w błękitnym topie z falbankami, zbliżenie topu od tyłu i metka Mariya Underwear"
+    },
     "toCatalog": "Do katalogu",
-    "colors": "Kolory",
-    "colorCount": "{count, plural, one {# kolor} few {# kolory} many {# kolorów} other {# koloru}}",
     "newArrivals": "Nowości",
     "seeAll": "Zobacz wszystkie",
     "careTitle": "Pielęgnacja odzieży",

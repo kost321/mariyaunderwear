@@ -7,17 +7,16 @@ import type { Locale } from '@/i18n/routing'
 import { alternates } from '@/lib/seo'
 import { getHomeMaterials, getHomeReviews, getProducts } from '@/lib/queries'
 import { availableFirst } from '@/lib/catalog'
-import { sortByColor } from '@/lib/colors'
 import { getMediaAlt, getMediaUrl } from '@/lib/media'
 import { ProductCard } from '@/components/shop/ProductCard'
-import { HeroSection, type HeroItem } from '@/components/shop/home/HeroSection'
+import { HeroSection } from '@/components/shop/home/HeroSection'
 import { ProductSlider } from '@/components/shop/home/ProductSlider'
 import { TrustStrip } from '@/components/shop/home/TrustStrip'
 import { HomeReviews } from '@/components/shop/home/HomeReviews'
 import { toReviewView } from '@/lib/reviews'
 import { JsonLd, storeLd } from '@/components/shop/JsonLd'
 import { CONTACTS } from '@/lib/contacts'
-import { cn, colorLabel } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 
 // The home page is built from products, so it is rendered on every request: during the build
 // on Railway the DB is unavailable (postgres.railway.internal exists only at runtime)
@@ -33,31 +32,6 @@ function toPhoto(product: Product): Photo | null {
 }
 
 const modelId = (p: Product) => (typeof p.model === 'object' && p.model !== null ? p.model.id : p.model)
-
-/**
- * Hero: the newest product in stock with a photo (`withImages` comes in that order), plus every other color of
- * its model, sold-out ones too (each color card is a separate product linked by `model`). Swatches follow the
- * site-wide colour order (lib/colors); the newest is marked `lead`, so its photo is the one shown on load.
- * Colors without a photo are listed too, so the hero shows as many swatches as the catalog has colors;
- * their swatch opens the product page instead of switching the photo.
- */
-function heroItems(products: Product[], withImages: Product[]): HeroItem[] {
-  const lead = withImages[0]
-  if (!lead) return []
-  const leadModel = modelId(lead)
-  const colors = leadModel == null ? [lead] : [lead, ...products.filter((p) => p.id !== lead.id && modelId(p) === leadModel)]
-  return sortByColor(colors, (p) => p.colorName).map((p) => {
-    const photo = toPhoto(p)
-    return {
-      url: photo?.url,
-      alt: photo?.alt ?? p.title ?? '',
-      href: `/product/${p.slug}`,
-      name: p.colorName ? colorLabel(p.colorName) : undefined,
-      hex: p.colorHex ?? undefined,
-      lead: p.id === lead.id,
-    }
-  })
-}
 
 // "About the brand" (Home.about1/about2): a neutral draft for the owner to rewrite. It states nothing
 // the site does not already say elsewhere (Ukrainian brand, home wear and sleepwear).
@@ -104,13 +78,12 @@ export default async function HomePage({ params }: Props) {
         careText: null as string | null,
       }))
 
-  // Newest first, but everything that can be ordered now goes ahead of sold-out products: "Новинки" and the hero
-  // show a sold-out one only when there is nothing else
+  // Newest first, but everything that can be ordered now goes ahead of sold-out products: "Новинки" shows
+  // a sold-out one only when there is nothing else
   const available = availableFirst(products)
   const newest = available.slice(0, 12)
   const withImages = available.filter((p) => getMediaUrl(p.images?.[0]?.image))
-  const hero = heroItems(products, withImages)
-  // "Про бренд" photo: not the one the hero shows on load. Another model first, otherwise another color.
+  // "Про бренд" photo: not the newest product, which opens "Новинки". Another model first, otherwise another color.
   // Swap for a dedicated brand photo when there is one.
   const lead = withImages[0]
   const aboutProduct =
@@ -127,7 +100,7 @@ export default async function HomePage({ params }: Props) {
       <div className="space-y-14 lg:space-y-16">
         {/* The trust row sits closer to the hero than the regular section spacing */}
         <div className="space-y-12 lg:space-y-16">
-          <HeroSection items={hero} />
+          <HeroSection />
           <TrustStrip />
         </div>
 

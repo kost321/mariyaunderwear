@@ -104,12 +104,15 @@
     "next": "Next photo"
   },
   "Home": {
-    "heroH1": "Women's nightgowns and homewear",
-    "heroTitle": "Tenderness every day",
-    "heroSubtitle": "Made in Ukraine. Sizes S–2XL",
+    "heroH1": "Homewear your body will love",
+    "heroBanners": {
+      "label": "Banners",
+      "show": "Show banner {number}",
+      "flowers": "Smiling woman in a pink floral shirt, a close-up of the fabric and the Mariya Underwear label",
+      "lace": "Woman in navy lingerie with thin straps, a close-up of the lace and the Mariya Underwear label",
+      "blue": "Woman in a light blue ruffled top, a close-up of the back and the Mariya Underwear label"
+    },
     "toCatalog": "Shop the catalog",
-    "colors": "Colors",
-    "colorCount": "{count, plural, one {# color} other {# colors}}",
     "newArrivals": "New arrivals",
     "seeAll": "See all",
     "careTitle": "Garment care",

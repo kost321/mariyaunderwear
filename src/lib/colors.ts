@@ -1,6 +1,6 @@
 /**
- * The one order of colours across the site, light to dark: hero swatches, the catalog colour filter
- * and the colour switch on the product page all follow it. Names are matched case-insensitively.
+ * The one order of colours across the site, light to dark: the catalog colour filter
+ * and the colour switch on the product page follow it. Names are matched case-insensitively.
  * A colour missing from the list goes after the listed ones, alphabetically: add new colours here.
  *
  * Colour names are translated in the admin (Products.colorName is localized), so each place holds

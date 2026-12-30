@@ -74,19 +74,13 @@ export async function runFlows(browser, products) {
       const { ctx, page } = await open(browser, w)
       await page.goto(BASE + '/', { waitUntil: 'networkidle' })
       const hero = page.locator('main section').first()
-      const shownPhoto = () =>
-        hero.locator('img').evaluateAll((imgs) =>
-          imgs.filter((i) => i.getBoundingClientRect().width > 100 && getComputedStyle(i).opacity !== '0').map((i) => i.alt.slice(0, 60)),
-        )
-      const swatches = hero.locator('button[aria-pressed]')
-      note(w, 'hero swatches', await swatches.evaluateAll((b) => b.map((x) => `${x.getAttribute('aria-label')}${x.getAttribute('aria-pressed') === 'true' ? ' (on)' : ''}`)))
-      const before = await shownPhoto()
-      const another = hero.locator('button[aria-pressed="false"]').first()
+      const activeDot = () => hero.locator('button[aria-current="true"]').getAttribute('aria-label')
+      const before = await activeDot()
+      const another = hero.locator('button[aria-current="false"]').first()
       if (await another.count()) {
         await another.click()
         await page.waitForTimeout(800)
-        const after = await shownPhoto()
-        note(w, 'hero photo changes with the swatch', JSON.stringify(before) !== JSON.stringify(after))
+        note(w, 'hero banner changes with the dot', before !== (await activeDot()))
       }
       await shot(page, 'flow-home-hero', w, false)
       await ctx.close()
